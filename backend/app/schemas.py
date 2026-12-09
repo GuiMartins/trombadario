@@ -105,6 +105,18 @@ class TrombadiceCategoryOut(BaseModel):
     punishment_days: int = 0
     escalation_days: int = 0
     max_days: int = 0
+    # Os Combinados: a escada de minutos de tela e o prêmio (ver
+    # models.TrombadiceCategory). `ladder` é a escada já calculada, um número por
+    # degrau, para nenhum cliente refazer a conta - nem errar o teto.
+    first_minutes: int = 0
+    step_minutes: int = 0
+    steps: int = 3
+    cap_minutes: int = 0
+    reset_days: int = 7
+    reward_weeks: int = 0
+    reward_minutes: int = 0
+    reward_text: str = ""
+    ladder: list[int] = []
     # Quantas anotações apontam para este tipo. Vai junto porque é o que decide
     # se dá para apagar: com uso, a rota devolve 409 e a tela precisa dizer isso
     # **antes** do toque, não depois do erro.
@@ -130,6 +142,15 @@ class _ConfiguracaoDeCastigo(BaseModel):
     punishment_days: int = Field(default=0, ge=0, le=365)
     escalation_days: int = Field(default=0, ge=0, le=365)
     max_days: int = Field(default=0, ge=0, le=365)
+    # Minutos de tela. O teto de um dia inteiro (1440) é sanidade de dedo torto.
+    first_minutes: int = Field(default=0, ge=0, le=1440)
+    step_minutes: int = Field(default=0, ge=0, le=1440)
+    steps: int = Field(default=3, ge=1, le=10)
+    cap_minutes: int = Field(default=0, ge=0, le=1440)
+    reset_days: int = Field(default=7, ge=0, le=365)
+    reward_weeks: int = Field(default=0, ge=0, le=52)
+    reward_minutes: int = Field(default=0, ge=0, le=1440)
+    reward_text: str = Field(default="", max_length=120)
 
 
 class TrombadiceCategoryCreate(_ConfiguracaoDeCastigo):
@@ -146,6 +167,71 @@ class TrombadiceCategoryUpdate(BaseModel):
     punishment_days: int | None = Field(default=None, ge=0, le=365)
     escalation_days: int | None = Field(default=None, ge=0, le=365)
     max_days: int | None = Field(default=None, ge=0, le=365)
+    first_minutes: int | None = Field(default=None, ge=0, le=1440)
+    step_minutes: int | None = Field(default=None, ge=0, le=1440)
+    steps: int | None = Field(default=None, ge=1, le=10)
+    cap_minutes: int | None = Field(default=None, ge=0, le=1440)
+    reset_days: int | None = Field(default=None, ge=0, le=365)
+    reward_weeks: int | None = Field(default=None, ge=0, le=52)
+    reward_minutes: int | None = Field(default=None, ge=0, le=1440)
+    reward_text: str | None = Field(default=None, max_length=120)
+
+
+class ScreenRulesOut(BaseModel):
+    """A regra de tela de um filho (ver models.ScreenRules).
+
+    `configured` falso = o pai ainda não preencheu; os números vêm zerados em
+    vez de 404, para a tela de edição abrir com o formulário vazio e não com um
+    erro."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    child_id: int
+    configured: bool = True
+    phone_minutes: int = 0
+    game_minutes: int = 0
+    deduct_order: str = "game"
+    carry_over: bool = True
+    carry_max_days: int = 0
+    weekend_bonus_cap: int = 0
+    since: date | None = None
+
+
+class ScreenRulesIn(BaseModel):
+    """Grava a regra inteira de uma vez (PUT): é um formulário só, e campo
+    faltando aqui seria mais provavelmente esquecimento do que "não mexe"."""
+
+    phone_minutes: int = Field(ge=0, le=1440)
+    game_minutes: int = Field(ge=0, le=1440)
+    deduct_order: Literal["game", "phone"] = "game"
+    carry_over: bool = True
+    carry_max_days: int = Field(default=0, ge=0, le=30)
+    weekend_bonus_cap: int = Field(default=0, ge=0, le=1440)
+    since: date | None = None
+
+
+class GeneralRewardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    weeks: int
+    minutes: int
+    text: str
+    position: int
+
+
+class GeneralRewardCreate(BaseModel):
+    weeks: int = Field(ge=1, le=52)
+    minutes: int = Field(default=0, ge=0, le=1440)
+    text: str = Field(default="", max_length=120)
+    position: int | None = Field(default=None, ge=0, le=999)
+
+
+class GeneralRewardUpdate(BaseModel):
+    weeks: int | None = Field(default=None, ge=1, le=52)
+    minutes: int | None = Field(default=None, ge=0, le=1440)
+    text: str | None = Field(default=None, max_length=120)
+    position: int | None = Field(default=None, ge=0, le=999)
 
 
 class TrombadiceOut(BaseModel):

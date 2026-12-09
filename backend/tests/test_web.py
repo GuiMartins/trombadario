@@ -1085,7 +1085,7 @@ def test_nome_repetido_no_painel_nao_grava(
 
     resposta = client.post("/tipos", data={"name": "mentira"}, follow_redirects=False)
 
-    assert resposta.headers["location"] == "/tipos?erro=nome-repetido"
+    assert resposta.headers["location"] == "/combinados?erro=nome-repetido"
     assert len(db.scalars(select(TrombadiceCategory)).all()) == len(TIPOS_INICIAIS)
 
 
@@ -1127,7 +1127,7 @@ def test_tipo_em_uso_nao_e_apagado_pelo_painel(
     )
 
     # Apagar deixaria a anotação sem dizer o que aconteceu.
-    assert resposta.headers["location"] == "/tipos?erro=em-uso"
+    assert resposta.headers["location"] == "/combinados?erro=em-uso"
     assert _tipo(db, "Mentira") is not None
 
 
@@ -1273,7 +1273,7 @@ def test_painel_recusa_teto_menor_que_o_base(client: TestClient, db: Session, ad
         follow_redirects=False,
     )
 
-    assert resposta.headers["location"] == "/tipos?erro=teto-menor"
+    assert resposta.headers["location"] == "/combinados?erro=teto-menor"
     assert db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou")) is None
 
 

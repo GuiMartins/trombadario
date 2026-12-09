@@ -14,10 +14,12 @@ from app.routers import (
     assuntos,
     auth,
     birthday,
+    general_rewards,
     health,
     pedidos,
     punishments,
     reports,
+    screen_rules,
     setup,
     splash_messages,
     tasks,
@@ -85,6 +87,8 @@ app.include_router(setup.router)
 app.include_router(birthday.router)
 app.include_router(auth.router)
 app.include_router(trombadice_categories.router)
+app.include_router(screen_rules.router)
+app.include_router(general_rewards.router)
 app.include_router(trombadices.router)
 app.include_router(tasks.router)
 app.include_router(punishments.router)

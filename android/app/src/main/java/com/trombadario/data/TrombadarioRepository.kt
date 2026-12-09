@@ -8,6 +8,11 @@ import com.trombadario.data.remote.AssuntoUpdateDto
 import com.trombadario.data.remote.BirthdayDto
 import com.trombadario.data.remote.DatasComRegistroDto
 import com.trombadario.data.remote.ReportDto
+import com.trombadario.data.remote.GeneralRewardCreateDto
+import com.trombadario.data.remote.GeneralRewardDto
+import com.trombadario.data.remote.GeneralRewardUpdateDto
+import com.trombadario.data.remote.ScreenRulesDto
+import com.trombadario.data.remote.ScreenRulesInDto
 import com.trombadario.data.remote.TrombadiceCategoryCreateDto
 import com.trombadario.data.remote.TrombadiceCategoryDto
 import com.trombadario.data.remote.TrombadiceCategoryUpdateDto
@@ -181,6 +186,26 @@ class TrombadarioRepository(
 
     suspend fun deleteTrombadiceCategory(id: Int): ApiResult<Unit> =
         callNoContent { it.deleteTrombadiceCategory(id) }
+
+    suspend fun getScreenRules(childId: Int): ApiResult<ScreenRulesDto> =
+        call { it.getScreenRules(childId) }
+
+    suspend fun putScreenRules(childId: Int, rules: ScreenRulesInDto): ApiResult<ScreenRulesDto> =
+        call { it.putScreenRules(childId, rules) }
+
+    suspend fun listGeneralRewards(): ApiResult<List<GeneralRewardDto>> =
+        call { it.listGeneralRewards() }
+
+    suspend fun createGeneralReward(reward: GeneralRewardCreateDto): ApiResult<GeneralRewardDto> =
+        call { it.createGeneralReward(reward) }
+
+    suspend fun updateGeneralReward(
+        id: Int,
+        reward: GeneralRewardUpdateDto,
+    ): ApiResult<GeneralRewardDto> = call { it.updateGeneralReward(id, reward) }
+
+    suspend fun deleteGeneralReward(id: Int): ApiResult<Unit> =
+        callNoContent { it.deleteGeneralReward(id) }
 
     suspend fun report(
         childId: Int? = null,

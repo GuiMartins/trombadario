@@ -206,6 +206,22 @@ data class TrombadiceCategoryDto(
      */
     @SerialName("previsao_dias") val previsaoDias: Int? = null,
     @SerialName("previsao_nivel") val previsaoNivel: Int? = null,
+    /**
+     * Os Combinados: quanto a besteira custa em minutos de tela e o que se ganha
+     * por ficar sem ela. Zero continua sendo o desligado (`firstMinutes` zero =
+     * não desconta, `capMinutes` zero = sem teto, `rewardWeeks` zero = sem
+     * prêmio).
+     */
+    @SerialName("first_minutes") val firstMinutes: Int = 0,
+    @SerialName("step_minutes") val stepMinutes: Int = 0,
+    val steps: Int = 3,
+    @SerialName("cap_minutes") val capMinutes: Int = 0,
+    @SerialName("reset_days") val resetDays: Int = 7,
+    @SerialName("reward_weeks") val rewardWeeks: Int = 0,
+    @SerialName("reward_minutes") val rewardMinutes: Int = 0,
+    @SerialName("reward_text") val rewardText: String = "",
+    /** A escada já calculada pelo servidor, um número por degrau. */
+    val ladder: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -216,6 +232,14 @@ data class TrombadiceCategoryCreateDto(
     @SerialName("punishment_days") val punishmentDays: Int = 0,
     @SerialName("escalation_days") val escalationDays: Int = 0,
     @SerialName("max_days") val maxDays: Int = 0,
+    @SerialName("first_minutes") val firstMinutes: Int = 0,
+    @SerialName("step_minutes") val stepMinutes: Int = 0,
+    val steps: Int = 3,
+    @SerialName("cap_minutes") val capMinutes: Int = 0,
+    @SerialName("reset_days") val resetDays: Int = 7,
+    @SerialName("reward_weeks") val rewardWeeks: Int = 0,
+    @SerialName("reward_minutes") val rewardMinutes: Int = 0,
+    @SerialName("reward_text") val rewardText: String = "",
 )
 
 @Serializable
@@ -228,6 +252,73 @@ data class TrombadiceCategoryUpdateDto(
     @SerialName("punishment_days") val punishmentDays: Int? = null,
     @SerialName("escalation_days") val escalationDays: Int? = null,
     @SerialName("max_days") val maxDays: Int? = null,
+    @SerialName("first_minutes") val firstMinutes: Int? = null,
+    @SerialName("step_minutes") val stepMinutes: Int? = null,
+    val steps: Int? = null,
+    @SerialName("cap_minutes") val capMinutes: Int? = null,
+    @SerialName("reset_days") val resetDays: Int? = null,
+    @SerialName("reward_weeks") val rewardWeeks: Int? = null,
+    @SerialName("reward_minutes") val rewardMinutes: Int? = null,
+    @SerialName("reward_text") val rewardText: String? = null,
+)
+
+/**
+ * A regra de tela de um filho: quanto ele tem por dia e como o desconto anda.
+ * `configured` falso = o pai ainda não preencheu, e os números vêm zerados.
+ */
+@Serializable
+data class ScreenRulesDto(
+    @SerialName("child_id") val childId: Int,
+    val configured: Boolean = true,
+    @SerialName("phone_minutes") val phoneMinutes: Int = 0,
+    @SerialName("game_minutes") val gameMinutes: Int = 0,
+    /** "game" ou "phone": de onde o desconto sai primeiro. */
+    @SerialName("deduct_order") val deductOrder: String = "game",
+    @SerialName("carry_over") val carryOver: Boolean = true,
+    @SerialName("carry_max_days") val carryMaxDays: Int = 0,
+    @SerialName("weekend_bonus_cap") val weekendBonusCap: Int = 0,
+    /** ISO `yyyy-MM-dd`, desde quando os Combinados valem. */
+    val since: String? = null,
+)
+
+/**
+ * O PUT grava a regra inteira. **Nenhum campo tem default de propósito**: a
+ * kotlinx omite valor default do corpo, e um "0 minutos de celular" omitido
+ * chegaria ao servidor como campo faltando (422).
+ */
+@Serializable
+data class ScreenRulesInDto(
+    @SerialName("phone_minutes") val phoneMinutes: Int,
+    @SerialName("game_minutes") val gameMinutes: Int,
+    @SerialName("deduct_order") val deductOrder: String,
+    @SerialName("carry_over") val carryOver: Boolean,
+    @SerialName("carry_max_days") val carryMaxDays: Int,
+    @SerialName("weekend_bonus_cap") val weekendBonusCap: Int,
+    val since: String?,
+)
+
+/** Prêmio por semanas sem **nenhuma** besteira. */
+@Serializable
+data class GeneralRewardDto(
+    val id: Int,
+    val weeks: Int,
+    val minutes: Int = 0,
+    val text: String = "",
+    val position: Int = 0,
+)
+
+@Serializable
+data class GeneralRewardCreateDto(
+    val weeks: Int,
+    val minutes: Int = 0,
+    val text: String = "",
+)
+
+@Serializable
+data class GeneralRewardUpdateDto(
+    val weeks: Int? = null,
+    val minutes: Int? = null,
+    val text: String? = null,
 )
 
 /**

@@ -15,12 +15,12 @@ class ValidarTipoTest {
 
     @Test
     fun tipoComumPassa() {
-        assertNull(validar(TipoEditor(name = "Mentira", punishmentDays = "1", maxDays = "5")))
+        assertNull(validar(TipoEditor(name = "Mentir", firstMinutes = "120", stepMinutes = "60", capMinutes = "240")))
     }
 
     @Test
     fun camposDeNumeroVaziosSaoZeroENaoErro() {
-        // Vazio é o desligado: não gera castigo, sem teto, e vai pro fim da fila.
+        // Vazio é o desligado: não desconta, sem teto, e vai pro fim da fila.
         assertNull(validar(TipoEditor(name = "Birra")))
     }
 
@@ -51,33 +51,38 @@ class ValidarTipoTest {
     }
 
     @Test
-    fun diasAcimaDoLimiteSaoRecusadosEmQualquerDosTresCampos() {
-        val demais = (LimitesDoTipo.DIAS + 1).toString()
-        assertEquals(
-            ErroDoTipo.DIAS_DEMAIS,
-            validar(TipoEditor(name = "Mentira", punishmentDays = demais)),
-        )
-        assertEquals(
-            ErroDoTipo.DIAS_DEMAIS,
-            validar(TipoEditor(name = "Mentira", escalationDays = demais)),
-        )
-        assertEquals(
-            ErroDoTipo.DIAS_DEMAIS,
-            validar(TipoEditor(name = "Mentira", maxDays = demais)),
-        )
+    fun minutosAcimaDeUmDiaSaoRecusadosEmQualquerCampo() {
+        val demais = (LimitesDoTipo.MINUTOS + 1).toString()
+        listOf(
+            TipoEditor(name = "Mentir", firstMinutes = demais),
+            TipoEditor(name = "Mentir", stepMinutes = demais),
+            TipoEditor(name = "Mentir", capMinutes = demais),
+            TipoEditor(name = "Mentir", rewardMinutes = demais),
+        ).forEach { assertEquals(ErroDoTipo.MINUTOS_DEMAIS, validar(it)) }
+    }
+
+    @Test
+    fun degrausForaDeUmADezSaoRecusados() {
+        assertEquals(ErroDoTipo.DEGRAUS_FORA, validar(TipoEditor(name = "Mentir", steps = "0")))
+        assertEquals(ErroDoTipo.DEGRAUS_FORA, validar(TipoEditor(name = "Mentir", steps = "11")))
+    }
+
+    @Test
+    fun degrausEmBrancoFicamNoPadraoDaFolha() {
+        assertNull(validar(TipoEditor(name = "Mentir", steps = "", resetDays = "")))
     }
 
     @Test
     fun tetoMenorQueABaseContinuaSendoRecusado() {
         assertEquals(
             ErroDoTipo.TETO_MENOR,
-            validar(TipoEditor(name = "Mentira", punishmentDays = "5", maxDays = "2")),
+            validar(TipoEditor(name = "Mentir", firstMinutes = "120", capMinutes = "60")),
         )
     }
 
     @Test
     fun tetoZeroNaoContradizNada() {
-        // Zero em teto é "sem teto", não um teto de zero dia.
-        assertNull(validar(TipoEditor(name = "Mentira", punishmentDays = "5", maxDays = "0")))
+        // Zero em teto é "sem teto", não um teto de zero minuto.
+        assertNull(validar(TipoEditor(name = "Mentir", firstMinutes = "120", capMinutes = "0")))
     }
 }

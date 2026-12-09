@@ -8,6 +8,7 @@ import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -96,6 +97,30 @@ interface TrombadarioApi {
      *  que aconteceu. Nesse caso o caminho é desativar. */
     @DELETE("api/trombadice-categories/{id}")
     suspend fun deleteTrombadiceCategory(@Path("id") id: Int): Response<Unit>
+
+    @GET("api/screen-rules/{childId}")
+    suspend fun getScreenRules(@Path("childId") childId: Int): Response<ScreenRulesDto>
+
+    @PUT("api/screen-rules/{childId}")
+    suspend fun putScreenRules(
+        @Path("childId") childId: Int,
+        @Body rules: ScreenRulesInDto,
+    ): Response<ScreenRulesDto>
+
+    @GET("api/general-rewards")
+    suspend fun listGeneralRewards(): Response<List<GeneralRewardDto>>
+
+    @POST("api/general-rewards")
+    suspend fun createGeneralReward(@Body reward: GeneralRewardCreateDto): Response<GeneralRewardDto>
+
+    @PATCH("api/general-rewards/{id}")
+    suspend fun updateGeneralReward(
+        @Path("id") id: Int,
+        @Body reward: GeneralRewardUpdateDto,
+    ): Response<GeneralRewardDto>
+
+    @DELETE("api/general-rewards/{id}")
+    suspend fun deleteGeneralReward(@Path("id") id: Int): Response<Unit>
 
     @GET("api/users")
     suspend fun listUsers(): Response<List<UserDto>>

@@ -326,44 +326,31 @@
     <string name="trombadice_form_sem_custo">Este tipo não gera castigo</string>
 
     <!-- Tipos de trombadice (a lista que o pai cadastra) -->
-    <string name="tipos_title">Tipos de trombadice</string>
-    <string name="tipos_intro">A lista que aparece na hora de registrar uma anotação. Cada casa repete as mesmas coisas — cadastre as suas aqui e, no registro, sobra escolher o tipo e contar os detalhes.</string>
-    <string name="tipos_empty">Nenhum tipo cadastrado ainda. Sem eles não dá pra registrar uma trombadice.</string>
-    <string name="tipos_new">Novo tipo</string>
-    <string name="tipos_edit">Editar tipo</string>
+    <string name="tipos_title">Combinados</string>
+    <string name="tipos_intro">As besteiras, quanto cada uma custa de tempo de tela e o que ele ganha por ficar sem ela. É daqui que sai o desconto quando você registra uma anotação. A folha pra imprimir sai do painel web.</string>
+    <string name="tipos_empty">Nenhuma besteira cadastrada ainda. Sem elas não dá pra registrar uma trombadice.</string>
+    <string name="tipos_new">Nova besteira</string>
+    <string name="tipos_edit">Editar besteira</string>
     <string name="tipos_name">Nome</string>
     <string name="tipos_position">Ordem na lista</string>
     <string name="tipos_position_dica">Menor aparece antes. Em branco, vai pro fim.</string>
-    <string name="tipos_desativado">desativado</string>
+    <string name="tipos_desativado">desativada</string>
     <string name="tipos_desativar">Desativar</string>
     <string name="tipos_reativar">Reativar</string>
-    <string name="tipos_delete_confirm_title">Excluir este tipo?</string>
-    <string name="tipos_load_error">Não consegui carregar a lista de tipos.</string>
+    <string name="tipos_delete_confirm_title">Excluir esta besteira?</string>
+    <string name="tipos_load_error">Não consegui carregar os Combinados.</string>
     <string name="tipos_error_empty">O nome não pode ficar vazio</string>
-    <string name="tipos_error_repetido">Já existe um tipo com esse nome</string>
-    <string name="tipos_error_teto_menor">O teto não pode ser menor que os dias base</string>
+    <string name="tipos_error_repetido">Já existe uma besteira com esse nome</string>
     <!-- Os limites são os mesmos da API (ver LimitesDoTipo). Passar deles
          voltava 422, que a tela não sabia nomear e virava recado de rede. -->
     <string name="tipos_error_nome_longo">O nome tem no máximo 60 caracteres</string>
     <string name="tipos_error_ordem_alta">A ordem vai de 0 a 999</string>
-    <string name="tipos_error_dias_demais">Cada campo de dias vai de 0 a 365</string>
-    <string name="tipos_error_recusado">O servidor não aceitou esse tipo. Confira os campos.</string>
-    <string name="tipos_error_servidor_antigo">Este servidor ainda não tem os tipos de trombadice. Atualize o Trombadário no ZimaOS.</string>
-    <string name="tipos_error_sem_permissao">Esta conta não pode mexer nos tipos.</string>
+    <string name="tipos_error_recusado">O servidor não aceitou. Confira os campos.</string>
+    <string name="tipos_error_servidor_antigo">Este servidor ainda não tem os Combinados. Atualize o Trombadário no ZimaOS.</string>
+    <string name="tipos_error_sem_permissao">Esta conta não pode mexer nos Combinados.</string>
 
     <!-- Quanto cada tipo custa de castigo. Zero desliga: em "Dias de castigo"
          quer dizer que o tipo não gera castigo, em "Teto" quer dizer sem teto. -->
-    <string name="tipos_castigo_titulo">Castigo</string>
-    <string name="tipos_castigo_intro">Preenchido, registrar a anotação já cria o castigo — no tamanho certo e emendado no que o filho já estiver cumprindo.</string>
-    <string name="tipos_punishment_days">Dias de castigo</string>
-    <string name="tipos_punishment_days_dica">Quanto a primeira vez custa. 0 = este tipo não gera castigo.</string>
-    <string name="tipos_escalation_days">A mais por recorrência</string>
-    <string name="tipos_escalation_days_dica">Quanto cresce a cada repetição. A recorrência sobe a cada vez que acontece e cai um por dia sem acontecer. 0 = custa sempre o mesmo.</string>
-    <string name="tipos_max_days">Teto de dias</string>
-    <string name="tipos_max_days_dica">Até onde pode crescer. 0 = sem teto.</string>
-    <string name="tipos_sem_castigo">Não gera castigo</string>
-    <string name="tipos_resumo_aumento"> · +%1$d por recorrência</string>
-    <string name="tipos_resumo_teto"> · teto %1$d</string>
 
     <!-- Filtros e busca -->
     <string name="filtro_abrir">Filtrar</string>
@@ -418,11 +405,6 @@
     <!-- Aniversário do filho. No dia, o app inteiro vira esta tela. -->
     <string name="birthday_title">Feliz aniversário,</string>
     <string name="birthday_no_trombadario">Hoje não tem Trombadário. O dia é todo seu!</string>
-
-    <plurals name="tipos_dias_de_castigo">
-        <item quantity="one">%d dia de castigo</item>
-        <item quantity="other">%d dias de castigo</item>
-    </plurals>
     <plurals name="dias">
         <item quantity="one">%d dia</item>
         <item quantity="other">%d dias</item>
@@ -460,5 +442,63 @@
     <plurals name="notificacao_assunto">
         <item quantity="one">Tem assunto novo pra conversar</item>
         <item quantity="other">%d assuntos novos pra conversar</item>
+    </plurals>
+
+    <!-- Combinados -->
+    <string name="combinados_perde_titulo">Se fizer, perde</string>
+    <string name="combinados_perde_intro">Tudo em minutos de tela. 1ª vez em 0 = esta besteira não desconta nada.</string>
+    <string name="combinados_first_minutes">1ª vez (min)</string>
+    <string name="combinados_step_minutes">A mais por repetição (min)</string>
+    <string name="combinados_steps">Degraus</string>
+    <string name="combinados_steps_dica">A partir do último, o castigo para de crescer (\"3ª vez ou +\").</string>
+    <string name="combinados_cap_minutes">Teto (min)</string>
+    <string name="combinados_cap_minutes_dica">0 = sem teto.</string>
+    <string name="combinados_reset_days">Zera depois de (dias)</string>
+    <string name="combinados_reset_days_dica">Dias sem repetir pra contagem voltar pra 1ª vez. 0 = nunca zera.</string>
+    <string name="combinados_ganha_titulo">Se não fizer, ganha</string>
+    <string name="combinados_reward_weeks">Semanas sem fazer</string>
+    <string name="combinados_reward_weeks_dica">0 = sem recompensa.</string>
+    <string name="combinados_reward_minutes">Ganha (min de tela)</string>
+    <string name="combinados_reward_text">Ou ganha (texto)</string>
+    <string name="combinados_resumo_perde">perde %1$s</string>
+    <string name="combinados_nao_desconta">não desconta</string>
+    <string name="combinados_sem_recompensa">sem recompensa</string>
+    <string name="combinados_resumo_premio">%1$s sem fazer: %2$s</string>
+    <string name="combinados_resumo_premio_geral">%1$s sem nenhuma besteira: %2$s</string>
+    <string name="combinados_premios_titulo">Prêmio por semanas sem nenhuma besteira</string>
+    <string name="combinados_premios_intro">Vale qualquer besteira: ficou as semanas inteiras sem nenhuma, ganha.</string>
+    <string name="combinados_premio_novo">Novo prêmio</string>
+    <string name="combinados_premio_editar">Editar prêmio</string>
+    <string name="combinados_premio_excluir">Excluir este prêmio?</string>
+    <string name="combinados_premio_semanas">Semanas</string>
+    <string name="combinados_tela_titulo">Tempo de tela por dia</string>
+    <string name="combinados_tela_intro">Quanto cada filho tem por dia e como o desconto anda. O Trombadário calcula o saldo a partir daqui; não mede o uso de verdade.</string>
+    <string name="combinados_tela_de">Tela de %1$s</string>
+    <string name="combinados_tela_resumo">%1$s de videogame e %2$s de celular por dia</string>
+    <string name="combinados_tela_vazia">Ainda não preenchido. Sem isto não dá pra calcular o saldo do dia.</string>
+    <string name="combinados_game_minutes">Videogame por dia (min)</string>
+    <string name="combinados_phone_minutes">Celular por dia (min)</string>
+    <string name="combinados_ordem">O castigo sai primeiro do</string>
+    <string name="combinados_videogame">videogame</string>
+    <string name="combinados_celular">celular</string>
+    <string name="combinados_carry_over">Castigo maior que o que sobrou no dia passa pro dia seguinte</string>
+    <string name="combinados_carry_max_days">No máximo quantos dias seguidos sem tela</string>
+    <string name="combinados_carry_max_days_dica">O que passar disso cai. 0 = sem limite.</string>
+    <string name="combinados_bonus_cap">Teto do bônus no fim de semana (min por dia)</string>
+    <string name="combinados_bonus_cap_dica">O tempo ganho em prêmio vale no fim de semana, até isto por dia. 0 = sem teto.</string>
+    <string name="combinados_since">Vale a partir de</string>
+    <string name="combinados_since_dica">Data no formato 2026-11-18. Em branco = desde sempre.</string>
+    <string name="combinados_error_minutos">Cada campo de minutos vai de 0 a 1440 (um dia)</string>
+    <string name="combinados_error_degraus">Os degraus vão de 1 a 10</string>
+    <string name="combinados_error_dias">Os dias pra zerar vão de 0 a 365</string>
+    <string name="combinados_error_semanas">As semanas vão de 1 a 52</string>
+    <string name="combinados_error_texto">O texto do prêmio tem no máximo 120 caracteres</string>
+    <string name="combinados_error_teto_menor">O teto não pode ser menor que o castigo da 1ª vez</string>
+    <string name="combinados_error_premio_vazio">Diga o que ele ganha: minutos de tela, um texto ou os dois</string>
+    <string name="combinados_error_dias_seguidos">Os dias seguidos vão de 0 a 30</string>
+    <string name="combinados_error_data">Data inválida. Use o formato 2026-11-18.</string>
+    <plurals name="combinados_semanas">
+        <item quantity="one">%d semana</item>
+        <item quantity="other">%d semanas</item>
     </plurals>
 </resources>

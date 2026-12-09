@@ -209,6 +209,84 @@ class TrombadiceCategory(Base):
     escalation_days: Mapped[int] = mapped_column(default=0)
     max_days: Mapped[int] = mapped_column(default=0)
 
+    # Os Combinados: quanto a besteira custa em **minutos de tela** e o que se
+    # ganha por ficar sem ela. Substituem os dias acima, que ficam no banco
+    # porque castigo antigo foi dado com eles (ver `app/combinados.py`).
+    #
+    # A escada é a da folha impressa: a 1ª vez custa `first_minutes`, cada
+    # repetição soma `step_minutes` até o degrau `steps`, nunca passando de
+    # `cap_minutes`. A contagem de repetições zera depois de `reset_days` sem
+    # acontecer. Zero continua sendo o desligado: `first_minutes` zero = não
+    # desconta, `cap_minutes` zero = sem teto, `reset_days` zero = nunca zera.
+    first_minutes: Mapped[int] = mapped_column(default=0)
+    step_minutes: Mapped[int] = mapped_column(default=0)
+    steps: Mapped[int] = mapped_column(default=3)
+    cap_minutes: Mapped[int] = mapped_column(default=0)
+    reset_days: Mapped[int] = mapped_column(default=7)
+    # O prêmio por ficar `reward_weeks` semanas sem esta besteira: minutos a
+    # mais de tela, um texto ("escolhe o iFood"), ou os dois. Semanas zero = sem
+    # prêmio, e aí os outros dois não valem nada.
+    reward_weeks: Mapped[int] = mapped_column(default=0)
+    reward_minutes: Mapped[int] = mapped_column(default=0)
+    reward_text: Mapped[str] = mapped_column(String(120), default="")
+
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+
+class DeductOrder(str, enum.Enum):
+    """De onde o desconto sai primeiro. Texto simples na coluna (não `Enum` do
+    SQLAlchemy) de propósito: o `native_enum=False` guarda o NOME do membro, e a
+    pegadinha descrita em `tests/test_migrations.py` não precisa de mais um
+    lugar para acontecer."""
+
+    GAME = "game"
+    PHONE = "phone"
+
+
+class ScreenRules(Base):
+    """A regra de tela de um filho: quanto ele tem por dia e como o desconto anda.
+
+    Uma linha por filho, com o filho como chave. É a parte de "Como funciona" da
+    folha dos Combinados que não é de besteira nenhuma: o tempo do dia, de onde o
+    desconto sai primeiro, quanto pode passar para o dia seguinte e o teto do
+    bônus no fim de semana.
+
+    O Trombadário **calcula** o saldo a partir disto - não mede uso de verdade.
+    """
+
+    __tablename__ = "screen_rules"
+
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    phone_minutes: Mapped[int] = mapped_column(default=0)
+    game_minutes: Mapped[int] = mapped_column(default=0)
+    deduct_order: Mapped[str] = mapped_column(String(10), default=DeductOrder.GAME.value)
+    # Desconto maior que o que sobrou no dia passa para o seguinte, até
+    # `carry_max_days` dias seguidos sem tela; o resto cai. Desligado, o que não
+    # coube no dia simplesmente se perde.
+    carry_over: Mapped[bool] = mapped_column(default=True)
+    carry_max_days: Mapped[int] = mapped_column(default=0)
+    # Até quanto do tempo ganho em prêmio cabe num dia de fim de semana. Zero =
+    # sem teto.
+    weekend_bonus_cap: Mapped[int] = mapped_column(default=0)
+    # Desde quando os Combinados valem: prêmio conta semana limpa a partir daqui,
+    # e anotação de antes não conta repetição. Nulo = desde sempre.
+    since: Mapped[date | None] = mapped_column(Date, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class GeneralReward(Base):
+    """Prêmio por semanas sem **nenhuma** besteira ("1 semana sem nenhuma
+    besteira: +1h"). Vale para a casa toda, como a lista de tipos."""
+
+    __tablename__ = "general_rewards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    weeks: Mapped[int] = mapped_column()
+    minutes: Mapped[int] = mapped_column(default=0)
+    text: Mapped[str] = mapped_column(String(120), default="")
+    position: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
 
 
