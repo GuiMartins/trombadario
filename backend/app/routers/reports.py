@@ -8,22 +8,13 @@ Se um dia virar dezenas de milhares, é aqui que se mexe.
 """
 
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.deps import AdminUser, DbSession
-from app.models import (
-    ROTULO_DA_CONQUISTA,
-    Kind,
-    Punishment,
-    Role,
-    ScreenPenalty,
-    Task,
-    Trombadice,
-    User,
-)
+from app.models import EarnedReward, Kind, Role, ScreenPenalty, Trombadice, User
 from app.periodo import data_local, hoje_local, intervalo, mes_de, semana_de
 from app.schemas import Contagem, Report
 
@@ -56,22 +47,6 @@ def _maior_sequencia_limpa(dias: list[date], por_dia: Counter) -> int:
     return maior
 
 
-def _dias_de_castigo(castigos: list[Punishment], inicio: datetime, fim: datetime) -> float:
-    """Quanto tempo de castigo caiu dentro do período, em dias.
-
-    Conta a parte que se sobrepõe ao período, não o castigo inteiro: um castigo
-    de dez dias que começou antes da janela não pode contar dez dias dentro
-    dela. E respeita o perdão antecipado - o que vale é o que foi cumprido."""
-    total = timedelta()
-    for p in castigos:
-        termina = min(p.ended_early_at, p.ends_at) if p.ended_early_at else p.ends_at
-        de = max(p.starts_at, inicio)
-        ate = min(termina, fim)
-        if ate > de:
-            total += ate - de
-    return round(total.total_seconds() / 86400, 1)
-
-
 @router.get("", response_model=Report)
 def report(
     admin: AdminUser,
@@ -88,39 +63,35 @@ def report(
     # de/ate nunca são None aqui, então o intervalo vem completo.
     inicio, fim = intervalo(de, ate)
 
-    no_periodo = select(Trombadice).where(
-        Trombadice.occurred_at >= inicio, Trombadice.occurred_at < fim
-    )
-    # Os números do relatório são sobre trombadice. Conquista entra como um
-    # contador à parte: misturar as duas na mesma soma daria um total que não
-    # responde nem "como foi o comportamento" nem "quanta coisa boa teve".
-    query = no_periodo.where(Trombadice.kind == Kind.TROMBADICE)
-    conquistas_query = no_periodo.where(Trombadice.kind == Kind.CONQUISTA)
-    castigos_query = select(Punishment).where(
-        Punishment.ends_at >= inicio, Punishment.starts_at < fim
+    query = select(Trombadice).where(
+        Trombadice.occurred_at >= inicio,
+        Trombadice.occurred_at < fim,
+        Trombadice.kind == Kind.TROMBADICE,
     )
     # Descontos perdoados não entram: o número responde "quanto ele perdeu de
     # tela", e o perdoado não foi perdido.
     descontos_query = select(ScreenPenalty).where(
         ScreenPenalty.day >= de, ScreenPenalty.day <= ate, ScreenPenalty.forgiven_at.is_(None)
     )
+    premios_query = select(EarnedReward).where(
+        EarnedReward.reached_on >= de,
+        EarnedReward.reached_on <= ate,
+        EarnedReward.canceled_at.is_(None),
+    )
     if child_id is not None:
         descontos_query = descontos_query.where(ScreenPenalty.child_id == child_id)
+        premios_query = premios_query.where(EarnedReward.child_id == child_id)
         query = query.where(Trombadice.child_id == child_id)
-        conquistas_query = conquistas_query.where(Trombadice.child_id == child_id)
-        castigos_query = castigos_query.where(Punishment.child_id == child_id)
 
     trombadices = list(db.scalars(query))
-    conquistas = list(db.scalars(conquistas_query))
-    castigos = list(db.scalars(castigos_query))
     descontos = list(db.scalars(descontos_query))
+    premios = list(db.scalars(premios_query))
 
     dias = [de + timedelta(days=n) for n in range((ate - de).days + 1)]
     datas = [data_local(t.occurred_at) for t in trombadices]
     por_dia = Counter(datas)
 
     nomes = {u.id: u.display_name for u in db.scalars(select(User).where(User.role == Role.CHILD))}
-    tarefas = {t.id: t.name for t in db.scalars(select(Task))}
 
     com_registro = [d for d in dias if por_dia.get(d)]
     mais_pesado = por_dia.most_common(1)
@@ -143,10 +114,6 @@ def report(
         por_filho=_contagens(
             [nomes.get(t.child_id, "?") for t in trombadices], ordenar_por_total=True
         ),
-        por_tarefa=_contagens(
-            [tarefas[t.task_id] for t in trombadices if t.task_id in tarefas],
-            ordenar_por_total=True,
-        ),
         dias_com_registro=len(com_registro),
         # Média sobre os dias que tiveram alguma coisa, não sobre o período
         # inteiro: dividir por 30 num mês com duas trombadices dá 0,07 e não
@@ -159,17 +126,9 @@ def report(
             if mais_pesado
             else None
         ),
-        castigos_no_periodo=len(castigos),
-        dias_de_castigo=_dias_de_castigo(castigos, inicio, fim),
         descontos_no_periodo=len(descontos),
         minutos_descontados=sum(d.minutes for d in descontos),
+        premios_no_periodo=len(premios),
         maior_sequencia_limpa=_maior_sequencia_limpa(dias, por_dia),
         nao_vistas=sum(1 for t in trombadices if t.seen_at is None),
-        conquistas=len(conquistas),
-        conquistas_por_categoria=_contagens(
-            [ROTULO_DA_CONQUISTA[c.conquista_category] for c in conquistas if c.conquista_category],
-            ordenar_por_total=True,
-        ),
     )
-
-

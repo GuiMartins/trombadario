@@ -72,8 +72,6 @@
     <string name="users_form_new_password_hint">Deixe em branco pra manter a senha atual</string>
     <string name="users_form_role">Tipo de conta</string>
     <string name="users_form_active">Conta ativa</string>
-    <string name="users_form_can_request">Pode fazer pedidos</string>
-    <string name="users_form_can_discuss">Pode anotar assuntos pra conversar</string>
     <string name="users_delete_confirm_title">Excluir conta?</string>
     <string name="users_delete_confirm_message">As anotações, tarefas e castigos dessa pessoa também somem.</string>
     <string name="users_error_password_too_short">A senha precisa de pelo menos 6 caracteres</string>
@@ -115,9 +113,7 @@
 
     <!-- Navegação -->
     <string name="nav_feed">Anotações</string>
-    <string name="nav_tasks">Tarefas</string>
     <string name="nav_hoje">Hoje</string>
-    <string name="nav_pedidos">Pedidos</string>
     <string name="nav_users">Contas</string>
     <string name="nav_settings">Ajustes</string>
 
@@ -125,140 +121,9 @@
     <string name="setup_needed_title">Servidor ainda não configurado</string>
     <string name="setup_needed_message">Abra %1$s no navegador de um computador e crie a conta do pai. Depois volte aqui.</string>
 
-    <!-- Tarefas -->
-    <string name="tasks_title">Tarefas</string>
-    <string name="tasks_empty">Nenhuma tarefa cadastrada.</string>
-    <string name="tasks_empty_admin">Nenhuma tarefa ainda. Toque no + pra criar a primeira.</string>
-    <string name="tasks_new">Nova tarefa</string>
-    <string name="tasks_edit">Editar tarefa</string>
-    <string name="tasks_name">Tarefa</string>
-    <string name="tasks_description">Detalhes</string>
-    <string name="tasks_periodicity">Com que frequência</string>
-    <string name="tasks_period_daily">Todo dia</string>
-    <string name="tasks_period_weekly">Em dias da semana</string>
-    <string name="tasks_period_monthly">Uma vez por mês</string>
-    <string name="tasks_period_once">Uma vez só</string>
-    <string name="tasks_weekdays">Dias da semana</string>
-    <string name="tasks_day_of_month">Dia do mês</string>
-    <string name="tasks_paused">pausada</string>
+    <!-- Pausar / retomar (frases e outros cadastros) -->
     <string name="tasks_pause">Pausar</string>
     <string name="tasks_resume">Retomar</string>
-    <string name="tasks_error_weekday_required">Escolha pelo menos um dia da semana</string>
-    <string name="tasks_error_day_required">Escolha o dia do mês</string>
-    <string name="tasks_delete_confirm_title">Excluir tarefa?</string>
-    <string name="tasks_delete_confirm_message">As trombadices ligadas a ela continuam registradas.</string>
-    <string name="tasks_mark_done">Feito</string>
-    <string name="tasks_mark_done_note">Quer contar alguma coisa? (opcional)</string>
-    <string name="tasks_mark_done_confirm">Marcar como feito</string>
-    <string name="tasks_done_at">feito em %1$s</string>
-    <!-- %1$s é o período ("hoje", "este mês"), %2$s a hora. -->
-    <string name="tasks_done_now">✓ feito %1$s, às %2$s</string>
-    <string name="tasks_period_now_day">hoje</string>
-    <string name="tasks_period_now_month">este mês</string>
-    <string name="tasks_done_once">✓ feito em %1$s</string>
-    <string name="tasks_pending">ainda não fez</string>
-    <string name="tasks_not_today">não é hoje</string>
-    <string name="tasks_undo">Desmarcar</string>
-    <string name="tasks_undo_confirm_title">Desmarcar?</string>
-    <string name="tasks_undo_confirm_message">O \"feito\" de %1$s sai do registro.</string>
-    <string name="tasks_gone">Essa tarefa não existe mais.</string>
-
-    <!-- Castigo -->
-    <string name="punishment_title">Castigo</string>
-    <string name="punishment_free">Você não está de castigo</string>
-    <string name="punishment_free_sub">Continua assim.</string>
-    <string name="punishment_grounded">Você está de castigo</string>
-    <string name="punishment_until">até %1$s</string>
-    <string name="punishment_because">Por causa de:</string>
-    <string name="punishment_admin_empty">Ninguém de castigo agora.</string>
-    <string name="punishment_new">Aplicar castigo</string>
-    <string name="punishment_edit">Corrigindo o castigo</string>
-    <string name="punishment_who">Quem</string>
-    <string name="punishment_starts_label">Começou em</string>
-    <!-- Castigo novo ainda não começou: "Começou em" só vale corrigindo um que
-         já existe. Mesma distinção do painel. -->
-    <string name="punishment_starts_label_new">Começa em</string>
-    <string name="punishment_until_label">Até quando</string>
-    <string name="punishment_reason">Motivo</string>
-    <string name="punishment_pick_trombadices">Por causa de quais trombadices</string>
-    <string name="punishment_end_now">Encerrar agora</string>
-    <string name="punishment_reopen">Reabrir</string>
-    <string name="punishment_delete_confirm_title">Excluir castigo?</string>
-    <string name="punishment_delete_confirm_message">Some do histórico e da tela do filho, sem volta.</string>
-    <string name="punishment_ended_early">encerrado antes</string>
-    <string name="punishment_served">cumprido</string>
-    <string name="punishment_active">de castigo</string>
-    <string name="punishment_scheduled">na fila</string>
-    <string name="punishment_queue">Na fila</string>
-    <string name="punishment_from_until">de %1$s até %2$s</string>
-    <string name="punishment_starts_after">Emenda no castigo de agora: começa em %1$s. Dá pra mudar.</string>
-    <string name="punishment_history">Histórico</string>
-    <string name="punishment_reaction_label">Como você tá se sentindo?</string>
-    <string name="punishment_reaction_placeholder">Conte pro seu pai…</string>
-    <string name="punishment_reaction_send">Enviar</string>
-
-    <!-- Pedidos -->
-    <string name="pedidos_title">Pedidos</string>
-    <string name="pedidos_new">Novo pedido</string>
-    <string name="pedidos_empty">Nenhum pedido ainda.</string>
-    <string name="pedidos_empty_admin">Nenhum pedido ainda.</string>
-    <string name="pedidos_status_pendente">pendente</string>
-    <string name="pedidos_status_aprovado">aprovado</string>
-    <string name="pedidos_status_negado">negado</string>
-    <string name="pedidos_resposta">Resposta: %1$s</string>
-    <string name="pedidos_respondido">Respondido</string>
-    <string name="pedidos_nao_respondido">Não respondido</string>
-    <string name="pedidos_resposta_placeholder">Justificativa (opcional)</string>
-    <string name="pedidos_aprovar">Aprovar</string>
-    <string name="pedidos_negar">Negar</string>
-    <string name="pedidos_form_title">O que você quer pedir</string>
-    <string name="pedidos_form_justification">Por quê (opcional)</string>
-    <string name="pedidos_send">Enviar</string>
-    <string name="pedidos_bloqueado">Pedidos não estão liberados pra essa conta</string>
-    <string name="pedidos_tab_pedidos">Pedidos</string>
-    <string name="pedidos_tab_propostas">Conquistas propostas</string>
-    <string name="pedidos_empty_propostas">Nenhuma conquista proposta ainda.</string>
-    <string name="pedidos_proposta_new">Propor conquista</string>
-    <string name="pedidos_proposta_badge">proposta de conquista</string>
-    <string name="pedidos_form_title_conquista">O que você fez de bom</string>
-    <string name="pedidos_form_category_label">Que tipo de coisa boa foi</string>
-    <string name="punishment_error_end_before_start">O castigo precisa terminar depois de começar</string>
-    <!-- Como o castigo nasceu. Sem isso o número de dias chega sem explicação. -->
-    <string name="punishment_automatico">automático</string>
-    <string name="punishment_automatico_recorrencia">automático · %1$dª vez seguida</string>
-    <string name="punishment_error_sobreposicao">Esse período cai em cima de outro castigo desse filho. Deixe "Começa em" em branco pra emendar no fim do último.</string>
-    <string name="punishment_error_needs_trombadice">Marque pelo menos uma trombadice: todo castigo vem de alguma coisa que aconteceu</string>
-    <string name="punishment_no_trombadices">Nenhuma trombadice desse filho ainda. Castigo vem de alguma coisa que aconteceu, então registre uma anotação antes.</string>
-
-    <!-- Assuntos pra conversar -->
-    <string name="assuntos_title">Assuntos pra conversar</string>
-    <string name="assuntos_intro">Anote aqui o que quiser tratar pessoalmente. Os dois cadastram na mesma lista.</string>
-    <string name="assuntos_new">Novo assunto</string>
-    <string name="assuntos_edit">Editar assunto</string>
-    <string name="assuntos_empty">Nenhum assunto pra conversar.</string>
-    <string name="assuntos_empty_conversados">Nada conversado ainda.</string>
-    <string name="assuntos_tab_pendentes">Pra conversar</string>
-    <string name="assuntos_tab_conversados">Já conversados</string>
-    <string name="assuntos_form_title">Assunto</string>
-    <string name="assuntos_form_description">Detalhes (opcional)</string>
-    <string name="assuntos_form_child">Com quem</string>
-    <string name="assuntos_trazido_por">%1$s trouxe</string>
-    <string name="assuntos_trazido_por_voce">Você trouxe</string>
-    <string name="assuntos_trazido_pelo_pai">Seu pai trouxe</string>
-    <string name="assuntos_conversamos">Já conversamos</string>
-    <string name="assuntos_reabrir">Reabrir</string>
-    <string name="assuntos_conversado_em">Conversado em %1$s</string>
-    <string name="assuntos_nota_placeholder">O que ficou decidido (opcional)</string>
-    <string name="assuntos_delete_confirm_title">Excluir assunto?</string>
-    <string name="assuntos_error_title_required">O assunto não pode ficar vazio</string>
-    <string name="assuntos_error_child_required">Escolha com quem é a conversa</string>
-    <string name="assuntos_bloqueado">Assuntos não estão liberados pra essa conta</string>
-    <string name="assuntos_bloqueado_sub">Fale com seu pai se quiser combinar uma conversa.</string>
-
-    <!-- Formulário de trombadice -->
-    <string name="trombadice_form_task_label">Deixou de cumprir alguma tarefa?</string>
-    <string name="trombadice_form_task_none">Nenhuma</string>
-    <string name="trombadice_form_broke_task">não cumpriu: %1$s</string>
 
     <!-- Frases de abertura -->
     <string name="splash_title">Frases de abertura</string>
@@ -274,53 +139,17 @@
     <string name="splash_delete_confirm_title">Excluir frase?</string>
     <string name="splash_greeting">Olá, %1$s</string>
 
-    <string-array name="weekday_names">
-        <item>Segunda</item>
-        <item>Terça</item>
-        <item>Quarta</item>
-        <item>Quinta</item>
-        <item>Sexta</item>
-        <item>Sábado</item>
-        <item>Domingo</item>
-    </string-array>
-    <string-array name="weekday_short">
-        <item>Seg</item>
-        <item>Ter</item>
-        <item>Qua</item>
-        <item>Qui</item>
-        <item>Sex</item>
-        <item>Sáb</item>
-        <item>Dom</item>
-    </string-array>
-
-    <!-- Categorias de conquista. Mesma ordem do enum do backend, que é a ordem
-         da tela. As de trombadice não estão aqui: quem cadastra é o pai, e o
-         nome vem do servidor junto do registro. -->
-    <string name="categoria_ajudou">Ajudou sem pedir</string>
-    <string name="categoria_responsabilidade">Foi responsável</string>
-    <string name="categoria_estudou">Mandou bem na escola</string>
-    <string name="categoria_gentileza">Foi gentil</string>
-    <string name="categoria_iniciativa">Teve iniciativa</string>
-    <string name="categoria_superou">Superou uma dificuldade</string>
-    <string name="categoria_cuidou">Cuidou bem das coisas</string>
-    <string name="categoria_outra_boa">Outra coisa boa</string>
+    <!-- Os tipos não estão aqui: quem cadastra é o pai, e o nome vem do
+         servidor junto do registro. -->
     <string name="categoria_qualquer">Qualquer tipo</string>
 
-    <!-- Trombadice x conquista -->
+    <!-- Formulário de anotação -->
     <string name="tipo_trombadice">Trombadice</string>
-    <string name="tipo_conquista">Conquista</string>
-    <string name="tipo_trombadices">Trombadices</string>
-    <string name="tipo_conquistas">Conquistas</string>
-    <string name="tipo_tudo">Tudo</string>
-    <string name="trombadice_form_kind_label">O que foi</string>
-    <string name="report_conquistas">conquistas</string>
-    <string name="report_conquistas_por_tipo">Conquistas por tipo</string>
     <string name="trombadice_form_category_label">Que tipo de trombadice foi</string>
-    <string name="trombadice_form_conquista_label">Que tipo de coisa boa foi</string>
     <string name="trombadice_form_sem_tipos">Nenhum tipo cadastrado. Crie os tipos em Configurações › Tipos de trombadice antes de registrar.</string>
     <string name="trombadice_form_error_no_category">Escolha o tipo da trombadice — é ele que diz o que aconteceu</string>
     <!-- O que a anotação vai custar, antes de salvar. O número vem do servidor:
-         traduzir recorrência em dias é conta de data, e nenhuma é decidida aqui. -->
+         a vez da besteira é conta de data, e nenhuma é decidida aqui. -->
     <string name="trombadice_form_sem_custo">Esta besteira não desconta tela</string>
     <string name="trombadice_form_custo_minutos">Vai descontar %1$s de tela — %2$dª vez</string>
 
@@ -347,9 +176,6 @@
     <string name="tipos_error_recusado">O servidor não aceitou. Confira os campos.</string>
     <string name="tipos_error_servidor_antigo">Este servidor ainda não tem os Combinados. Atualize o Trombadário no ZimaOS.</string>
     <string name="tipos_error_sem_permissao">Esta conta não pode mexer nos Combinados.</string>
-
-    <!-- Quanto cada tipo custa de castigo. Zero desliga: em "Dias de castigo"
-         quer dizer que o tipo não gera castigo, em "Teto" quer dizer sem teto. -->
 
     <!-- Filtros e busca -->
     <string name="filtro_abrir">Filtrar</string>
@@ -380,29 +206,18 @@
     <string name="report_por_dia">Por dia</string>
     <string name="report_por_tipo">Por tipo</string>
     <string name="report_por_filho">Por filho</string>
-    <string name="report_por_tarefa">Tarefas mais descumpridas</string>
     <string name="report_dia_mais_pesado">Dia mais pesado: %1$s (%2$d)</string>
     <string name="report_vazio">Nada registrado nesse período. Bom sinal.</string>
 
     <!-- Notificações locais: um canal por tipo, cada um com o próprio som.
          O nome do canal é o que aparece nas configurações do Android, onde dá
          pra silenciar um tipo sem mexer nos outros. -->
-    <string name="canal_pedido">Pedidos</string>
-    <string name="canal_pedido_descricao">Avisa quando um filho pede alguma coisa e está esperando sua decisão. Só chega com o celular em casa.</string>
     <string name="canal_trombadice">Trombadices</string>
     <string name="canal_trombadice_descricao">Avisa quando uma trombadice nova é registrada. Só chega com o celular em casa.</string>
-    <string name="canal_conquista">Conquistas</string>
-    <string name="canal_conquista_descricao">Avisa quando uma conquista nova é registrada. Só chega com o celular em casa.</string>
-    <string name="canal_castigo">Castigos</string>
-    <string name="canal_castigo_descricao">Avisa quando um castigo novo é aplicado. Só chega com o celular em casa.</string>
     <string name="canal_desconto">Descontos de tela</string>
     <string name="canal_desconto_descricao">Avisa quando uma besteira desconta tempo de tela hoje. Só chega com o celular em casa.</string>
     <string name="canal_premio">Prêmios</string>
     <string name="canal_premio_descricao">Avisa quando semanas sem besteira viram prêmio. Só chega com o celular em casa.</string>
-    <string name="canal_decisao">Respostas a pedidos</string>
-    <string name="canal_decisao_descricao">Avisa quando sai a decisão de um pedido seu. Só chega com o celular em casa.</string>
-    <string name="canal_assunto">Assuntos pra conversar</string>
-    <string name="canal_assunto_descricao">Avisa quando a outra pessoa anota um assunto pra conversar pessoalmente. Só chega com o celular em casa.</string>
 
     <!-- Aniversário do filho. No dia, o app inteiro vira esta tela. -->
     <string name="birthday_title">Feliz aniversário,</string>
@@ -417,17 +232,9 @@
         <item quantity="other">Hoje você faz %d anos!</item>
     </plurals>
 
-    <plurals name="notificacao_pedido">
-        <item quantity="one">Pedido esperando decisão</item>
-        <item quantity="other">%d pedidos esperando decisão</item>
-    </plurals>
     <plurals name="notificacao_trombadice">
         <item quantity="one">Trombadice nova</item>
         <item quantity="other">%d trombadices novas</item>
-    </plurals>
-    <plurals name="notificacao_conquista">
-        <item quantity="one">Conquista nova</item>
-        <item quantity="other">%d conquistas novas</item>
     </plurals>
     <plurals name="notificacao_desconto">
         <item quantity="one">Desconto de tela novo</item>
@@ -436,18 +243,6 @@
     <plurals name="notificacao_premio">
         <item quantity="one">Prêmio ganho!</item>
         <item quantity="other">%d prêmios ganhos!</item>
-    </plurals>
-    <plurals name="notificacao_castigo">
-        <item quantity="one">Castigo novo</item>
-        <item quantity="other">%d castigos novos</item>
-    </plurals>
-    <plurals name="notificacao_decisao">
-        <item quantity="one">Resposta pro seu pedido chegou</item>
-        <item quantity="other">%d respostas pros seus pedidos</item>
-    </plurals>
-    <plurals name="notificacao_assunto">
-        <item quantity="one">Tem assunto novo pra conversar</item>
-        <item quantity="other">%d assuntos novos pra conversar</item>
     </plurals>
 
     <!-- Combinados -->
@@ -510,11 +305,12 @@
 
     <!-- Hoje -->
     <string name="hoje_title">Hoje</string>
-    <string name="hoje_sobrou">Tela que sobrou hoje</string>
+    <string name="hoje_sobrou">de tela sobrando</string>
     <string name="hoje_sem_tela">sem tela</string>
-    <string name="hoje_videogame_de">videogame: %1$s de %2$s</string>
-    <string name="hoje_celular_de">celular: %1$s de %2$s</string>
-    <string name="hoje_bonus_de">bônus: %1$s de %2$s</string>
+    <string name="hoje_de_no_videogame">de %1$s no videogame</string>
+    <string name="hoje_de_no_celular">de %1$s no celular</string>
+    <string name="hoje_de_de_bonus">de %1$s de bônus</string>
+    <string name="hoje_mais_acoes">Mais ações</string>
     <string name="hoje_veio_de_ontem">Veio de ontem: −%1$s</string>
     <string name="hoje_passa_pra_amanha">Passa pra amanhã: −%1$s</string>
     <string name="hoje_caiu">Não coube e caiu: %1$s</string>
@@ -530,7 +326,6 @@
     <string name="hoje_dia">Dia</string>
     <string name="hoje_excluir_titulo">Excluir este desconto?</string>
     <string name="hoje_excluir_mensagem">%1$s. Excluir é pro desconto que não devia existir; pro que valeu e foi perdoado, use Perdoar.</string>
-    <string name="hoje_castigos_antigos">Castigos antigos, em dias</string>
     <string name="hoje_sem_filho">Nenhuma conta de filho ainda.</string>
     <string name="hoje_load_error">Não consegui carregar o dia.</string>
     <string name="hoje_servidor_antigo">Este servidor ainda não calcula o saldo de tela. Atualize o Trombadário no ZimaOS.</string>
@@ -550,4 +345,5 @@
         <item quantity="other">faltam %d dias</item>
     </plurals>
     <string name="report_minutos_descontados">de tela descontados</string>
+    <string name="report_premios">prêmios ganhos</string>
 </resources>

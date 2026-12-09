@@ -13,28 +13,6 @@
   <div class="vazio">Nenhuma conta de filho ainda. Crie em <a href="/contas">Contas</a>.</div>
 {% endfor %}
 
-{% if ativos %}
-<h2>Castigo em dias ainda valendo</h2>
-<p class="sub">De antes dos Combinados. Nada novo vira castigo em dias.</p>
-  {% for p in ativos %}
-  <div class="cartao">
-    <div class="linha">
-      <div class="cresce">
-        <span class="etiqueta ativo">de castigo</span>
-        <p class="titulo">{{ children[p.child_id].display_name if p.child_id in children else 'Filho' }}</p>
-        <p class="sub">
-          até {{ p.ends_at.astimezone().strftime('%d/%m/%Y às %H:%M') }}
-          {% if p.reason %}— {{ p.reason }}{% endif %}
-        </p>
-      </div>
-      <form method="post" action="/castigos/{{ p.id }}/encerrar">
-        <button class="mini secundario">Encerrar</button>
-      </form>
-    </div>
-  </div>
-  {% endfor %}
-{% endif %}
-
 <h2>Últimas anotações</h2>
 {% if recentes %}
   {% for t in recentes %}

@@ -12,53 +12,13 @@
    vem preenchido e grava por cima. Formulário separado significaria dois
    lugares para lembrar de mexer. #}
 {% set e = editando %}
-{# Editando, o tipo do registro não muda, então só a metade dele do formulário
-   é renderizada: o CSS que esconde a outra depende do radio de tipo, e na
-   edição o radio não existe. Cadastrando, as duas vão e o CSS decide. #}
-{% set so_trombadice = not e or e.kind.value == 'trombadice' %}
-{% set so_conquista = not e or e.kind.value == 'conquista' %}
 <form id="editar" method="post" action="{{ '/trombadices/' ~ e.id ~ '/editar' if e else '/trombadices' }}" class="bloco">
   {% if e %}<h2>Corrigindo o que foi cadastrado</h2>{% endif %}
   {% if erro == 'sem-tipo' %}
   <div class="aviso">Escolha o tipo da trombadice - é ele que diz o que aconteceu.</div>
   {% endif %}
 
-  {# Trombadice ou conquista. O tipo vem antes de tudo porque muda a lista de
-     categorias e some com o campo de tarefa - conquista não se atrela a uma.
-
-     Editando, o tipo não muda: trombadice não vira conquista. Errou o tipo,
-     apaga e cadastra de novo, que é mais honesto do que reescrever o
-     significado de um registro que a criança já pode ter visto. #}
-  {% if e %}
-    <p class="sub">Tipo: <strong>{{ tipos[e.kind] }}</strong> — isso não muda na edição.</p>
-  {% else %}
-  <label>O que foi</label>
-  <div class="tipos">
-    {% for valor, rotulo in tipos.items() %}
-    <label class="tipo tipo-{{ valor.value }}">
-      <input type="radio" name="kind" value="{{ valor.value }}" {% if loop.first %}checked{% endif %}>
-      <span>{{ rotulo }}</span>
-    </label>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  {# A tarefa vem primeiro porque ela responde de quem é o registro - e some
-     com o campo de filho da tela. Só para trombadice: tarefa registra o que
-     **não** foi cumprido. #}
-  {% if so_trombadice %}
-  <div class="so-trombadice">
-    <label for="task_id">Deixou de cumprir alguma tarefa?</label>
-    <select id="task_id" name="task_id">
-      <option value="">Não, foi outra coisa</option>
-      {% for t in tasks %}
-      <option value="{{ t.id }}" {% if e and e.task_id == t.id %}selected{% endif %}>{{ t.name }} — {{ children_by_id[t.child_id].display_name if t.child_id in children_by_id else '' }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  {% endif %}
-
-  <div class="sem-tarefa">
+  <div>
     {# Não existe campo de título: o que aconteceu é o tipo escolhido logo
        abaixo, e os detalhes vão em "Detalhes". Ver Trombadice.display_title. #}
     <label for="child_id">De quem</label>
@@ -76,27 +36,7 @@
     </select>
   </div>
 
-  {# Duas listas, uma por tipo de registro. O CSS esconde a que não vale e o
-     servidor lê só a do tipo escolhido - assim nenhuma precisa ser desabilitada,
-     e sem `:has()` as duas aparecem e continua funcionando.
-
-     A de trombadice é cadastrada pelo pai (ver /tipos); a de conquista continua
-     fechada no código. #}
-  {% if so_trombadice %}
-  <div class="so-trombadice">
-    {% include "_tipos_select.html" %}
-  </div>
-  {% endif %}
-  {% if so_conquista %}
-  <div class="so-conquista">
-    <label for="categoria_conquista">Que tipo de coisa boa foi</label>
-    <select id="categoria_conquista" name="categoria_conquista">
-      {% for valor, rotulo in categorias_conquista.items() %}
-      <option value="{{ valor.value }}" {% if e and e.conquista_category == valor %}selected{% endif %}>{{ rotulo }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  {% endif %}
+  {% include "_tipos_select.html" %}
 
   <label for="occurred_at">Quando</label>
   <input type="datetime-local" id="occurred_at" name="occurred_at"
@@ -126,10 +66,10 @@
 
 {% if trombadices %}
   {% for t in trombadices %}
-  <div class="cartao {{ 'conquista' if t.kind.value == 'conquista' else '' }}">
+  <div class="cartao">
     <div class="linha">
       <div class="cresce">
-        <span class="quando">{% if t.kind.value == 'conquista' %}★ {% endif %}{{ t.occurred_at.astimezone().strftime('%d/%m/%Y às %H:%M') }}</span>
+        <span class="quando">{{ t.occurred_at.astimezone().strftime('%d/%m/%Y às %H:%M') }}</span>
         <p class="titulo">{{ t.display_title }}</p>
         <p class="sub">
           {{ children_by_id[t.child_id].display_name if t.child_id in children_by_id else 'Filho' }}
@@ -138,9 +78,8 @@
         {# A etiqueta só quando ela acrescenta: com o título já saindo do
            tipo, repetir "Mentira" embaixo de "Mentira" é ruído. Sobra no que
            foi cadastrado com título escrito à mão, antes desta mudança. #}
-        {% set nome_do_tipo = t.category.name if t.category else (categorias_conquista[t.conquista_category] if t.conquista_category else '') %}
+        {% set nome_do_tipo = t.category.name if t.category else '' %}
         {% if nome_do_tipo and nome_do_tipo != t.display_title %}<span class="etiqueta">{{ nome_do_tipo }}</span>{% endif %}
-        {% if t.task %}<span class="etiqueta">não cumpriu: {{ t.task.name }}</span>{% endif %}
         {% if t.seen_at %}
           <span class="etiqueta visto">visto {{ t.seen_at.astimezone().strftime('%d/%m às %H:%M') }}</span>
         {% else %}

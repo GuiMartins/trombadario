@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.SentimentDissatisfied
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.SentimentDissatisfied
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +57,6 @@ fun TrombadiceDetailScreen(
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.trombadice_detail_title),
@@ -66,7 +64,7 @@ fun TrombadiceDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -77,13 +75,13 @@ fun TrombadiceDetailScreen(
                     if (currentUser.isAdmin && state.event != null) {
                         IconButton(onClick = { onEdit(state.event!!.id) }) {
                             Icon(
-                                Icons.Default.Edit,
+                                Icons.Rounded.Edit,
                                 contentDescription = stringResource(R.string.action_edit),
                             )
                         }
                         IconButton(onClick = viewModel::askDelete) {
                             Icon(
-                                Icons.Default.Delete,
+                                Icons.Rounded.Delete,
                                 contentDescription = stringResource(R.string.action_delete),
                             )
                         }
@@ -98,7 +96,7 @@ fun TrombadiceDetailScreen(
                 state.loading -> LoadingScreen()
 
                 event == null -> MessageScreen(
-                    icon = Icons.Default.SentimentDissatisfied,
+                    icon = Icons.Rounded.SentimentDissatisfied,
                     title = stringResource(R.string.feed_error),
                     message = "",
                     actionLabel = stringResource(R.string.action_back),
@@ -129,16 +127,6 @@ fun TrombadiceDetailScreen(
                         Text(
                             text = event.description,
                             style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                    // Nome da tarefa, não o id: "não cumpriu: 7" não diz nada a
-                    // quem está lendo.
-                    state.taskName?.let { taskName ->
-                        Spacer(Modifier.height(24.dp))
-                        Text(
-                            text = stringResource(R.string.trombadice_form_broke_task, taskName),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }

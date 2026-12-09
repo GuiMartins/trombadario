@@ -1,9 +1,8 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from app.models import Punishment, User
+from app.models import User
 from app.periodo import inicio_do_dia
 from tests.conftest import as_admin, as_child, corpo_de_trombadice, tipo_id
 
@@ -97,16 +96,6 @@ def test_filtra_por_tipo_cadastrado(client: TestClient, admin: User, child: User
 # --------------------------------------------------------------------------
 
 
-def test_titulo_vazio_com_tarefa_vira_o_nome_da_tarefa(
-    client: TestClient, admin: User, child: User
-) -> None:
-    tarefa = criar_tarefa(client, child.id, "Arrumar a cama")
-
-    trombadice = criar(client, child.id, title="", task_id=tarefa["id"])
-
-    assert trombadice["title"] == "Arrumar a cama"
-
-
 def test_titulo_vazio_sem_tarefa_vira_o_nome_do_tipo(
     client: TestClient, admin: User, child: User
 ) -> None:
@@ -135,19 +124,6 @@ def test_renomear_o_tipo_renomeia_o_que_ja_estava_gravado(
     # O registro aponta a linha, não uma cópia do nome - corrigir o nome do tipo
     # conserta o histórico inteiro de uma vez.
     assert depois["title"] == "Mentiu pra mim"
-
-
-def test_titulo_escrito_ganha_da_tarefa(client: TestClient, admin: User, child: User) -> None:
-    tarefa = criar_tarefa(client, child.id, "Arrumar a cama")
-
-    trombadice = criar(client, child.id, title="Deixou tudo jogado", task_id=tarefa["id"])
-
-    assert trombadice["title"] == "Deixou tudo jogado"
-
-
-# --------------------------------------------------------------------------
-# Visto pelo filho
-# --------------------------------------------------------------------------
 
 
 def test_nasce_nao_vista(client: TestClient, admin: User, child: User) -> None:
@@ -211,53 +187,6 @@ def test_o_feed_de_um_filho_nao_marca_a_trombadice_do_irmao(
 
     do_pai = client.get(f"/api/trombadices/{da_irma['id']}", headers=as_admin(client)).json()
     assert do_pai["seen_at"] is None
-
-
-def test_castigo_ativo_e_marcado_quando_o_filho_abre_a_tela(
-    client: TestClient, db: Session, admin: User, child: User
-) -> None:
-    agora = datetime.now(UTC)
-    castigo = Punishment(
-        reason="uma semana",
-        starts_at=agora - timedelta(hours=1),
-        ends_at=agora + timedelta(days=7),
-        child_id=child.id,
-        author_id=admin.id,
-    )
-    db.add(castigo)
-    db.commit()
-
-    client.get("/api/punishments/current", headers=as_child(client))
-
-    do_pai = client.get(f"/api/punishments/{castigo.id}", headers=as_admin(client)).json()
-    assert do_pai["seen_at"] is not None
-
-
-def test_castigo_ja_cumprido_nao_e_marcado_pela_tela_de_agora(
-    client: TestClient, db: Session, admin: User, child: User
-) -> None:
-    agora = datetime.now(UTC)
-    velho = Punishment(
-        reason="mês passado",
-        starts_at=agora - timedelta(days=30),
-        ends_at=agora - timedelta(days=29),
-        child_id=child.id,
-        author_id=admin.id,
-    )
-    db.add(velho)
-    db.commit()
-
-    client.get("/api/punishments/current", headers=as_child(client))
-
-    # A tela de "estou de castigo?" não mostra castigo vencido, então ele não
-    # foi visto ali.
-    do_pai = client.get(f"/api/punishments/{velho.id}", headers=as_admin(client)).json()
-    assert do_pai["seen_at"] is None
-
-
-# --------------------------------------------------------------------------
-# Filtros de data e palavra
-# --------------------------------------------------------------------------
 
 
 def test_filtra_por_intervalo_de_datas(client: TestClient, admin: User, child: User) -> None:

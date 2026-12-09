@@ -191,23 +191,6 @@ def test_tipo_sem_escada_nao_desconta(client: TestClient, admin: User, child: Us
     assert descontos(client, child.id) == []
 
 
-def test_conquista_nunca_desconta(client: TestClient, admin: User, child: User) -> None:
-    cria_tipo(client)
-    resposta = client.post(
-        "/api/trombadices",
-        headers=as_admin(client),
-        json={
-            "child_id": child.id,
-            "kind": "conquista",
-            "conquista_category": "ajudou",
-            "occurred_at": datetime.now(UTC).isoformat(),
-        },
-    )
-    assert resposta.status_code == 201, resposta.text
-
-    assert descontos(client, child.id) == []
-
-
 def test_anotar_nao_gera_mais_castigo_em_dias(
     client: TestClient, db: Session, admin: User, child: User
 ) -> None:
@@ -499,17 +482,19 @@ def test_relatorio_soma_os_minutos(client: TestClient, admin: User, child: User)
 def test_apagar_a_anotacao_apaga_o_castigo_antigo_dela(
     client: TestClient, db: Session, admin: User, child: User
 ) -> None:
+    """Castigo em dias saiu do app, mas o que já está no banco não pode ficar
+    solto quando a anotação que o causou é apagada."""
     trombadice = anota(client, child.id, cria_tipo(client))
-    criou = client.post(
-        "/api/punishments",
-        headers=as_admin(client),
-        json={
-            "child_id": child.id,
-            "ends_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
-            "trombadice_ids": [trombadice["id"]],
-        },
+    agora = datetime.now(UTC)
+    castigo = Punishment(
+        child_id=child.id,
+        author_id=admin.id,
+        starts_at=agora,
+        ends_at=agora + timedelta(days=1),
     )
-    assert criou.status_code == 201, criou.text
+    castigo.trombadices.append(db.get(Trombadice, trombadice["id"]))
+    db.add(castigo)
+    db.commit()
 
     client.delete(f"/api/trombadices/{trombadice['id']}", headers=as_admin(client))
 

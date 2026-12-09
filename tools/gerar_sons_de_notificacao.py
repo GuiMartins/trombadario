@@ -34,39 +34,18 @@ DESTINO = Path(__file__).resolve().parent.parent / "android/app/src/main/res/raw
 # nos harmônicos = mais brilhante/sineta; só fundamental = mais grave e abafado.
 SINETA = (1.0, 0.45, 0.22)
 SUAVE = (1.0, 0.22, 0.06)
-GRAVE = (1.0, 0.30, 0.0)
 
 # Cada som é uma sequência de (frequência em Hz, duração em segundos).
 # Notas: C5=523.25 E5=659.25 G5=784 A4=440 C6=1046.5 E6=1318.5 G6=1568
-#        A3=220 E3=164.81
 SONS: dict[str, dict] = {
     # O aviso neutro: chama atenção sem soar punitivo. Dois toques descendo de
     # pouco - quem julga o que aconteceu é o pai, não o som.
     "som_trombadice": {"notas": [(659.25, 0.16), (523.25, 0.26)], "timbre": SUAVE},
-    # Tríade maior subindo, brilhante: é a única notícia boa do app e tem que
-    # soar diferente de tudo à primeira escuta.
-    "som_conquista": {
-        "notas": [(1046.5, 0.13), (1318.5, 0.13), (1568.0, 0.34)],
-        "timbre": SINETA,
-    },
-    # Grave e descendo, mais longo: sério sem ser assustador - quem ouve é uma
-    # criança.
-    "som_castigo": {"notas": [(220.0, 0.30), (164.81, 0.46)], "timbre": GRAVE},
-    # Pro pai: alguém está esperando resposta. Duas batidas iguais, tipo bater
-    # na porta.
-    "som_pedido": {"notas": [(440.0, 0.14), (440.0, 0.30)], "timbre": SUAVE},
-    # Pro filho: saiu decisão. Sobe (chegou resposta) mas discreto - a resposta
-    # pode ter sido "não", então não pode soar comemorativo.
-    "som_decisao": {"notas": [(784.0, 0.14), (1046.5, 0.32)], "timbre": SUAVE},
-    # Assunto pra conversar, o único aviso que chega pros dois lados. Duas notas
-    # na mesma altura, a segunda mais longa, tipo alguém chamando pelo nome: não
-    # é notícia boa nem ruim, é um convite pra sentar e conversar.
-    "som_assunto": {"notas": [(587.33, 0.15), (587.33, 0.34)], "timbre": SINETA},
-    # Desconto de tela: três notas descendo, curtas - menos pesado que o castigo
-    # em dias (que era o grave longo), porque é coisa de um dia só.
+    # Desconto de tela: três notas descendo, curtas - sério sem ser pesado,
+    # porque é coisa de um dia só e quem ouve é uma criança.
     "som_desconto": {"notas": [(392.0, 0.12), (329.63, 0.12), (261.63, 0.30)], "timbre": SUAVE},
-    # Prêmio: arpejo subindo até a oitava, um degrau acima da conquista - é a
-    # recompensa por semanas, a melhor notícia que o app dá.
+    # Prêmio: arpejo subindo até a oitava, brilhante - é a recompensa por
+    # semanas, a melhor notícia que o app dá.
     "som_premio": {
         "notas": [(523.25, 0.11), (659.25, 0.11), (784.0, 0.11), (1046.5, 0.40)],
         "timbre": SINETA,

@@ -60,24 +60,28 @@ def _paleta(tema: str) -> dict[str, str]:
 
 # frente, fundo, mínimo, onde isso aparece na tela.
 PARES = [
-    ("--ink", "--paper", TEXTO, "texto corrido sobre a folha"),
+    ("--ink", "--bg", TEXTO, "texto corrido sobre o fundo"),
     ("--ink", "--card", TEXTO, "texto do cartão"),
-    ("--ink", "--note", TEXTO, "texto dentro do bloco de formulário"),
-    ("--ink-soft", "--paper", TEXTO, "texto secundário sobre a folha"),
+    ("--ink", "--card-2", TEXTO, "botão secundário, filtro, item do menu sob o mouse"),
+    ("--ink-soft", "--bg", TEXTO, "texto secundário sobre o fundo"),
     ("--ink-soft", "--card", TEXTO, "sub do cartão, dia vazio do calendário, placeholder"),
-    ("--ink-soft", "--note", TEXTO, "texto secundário dentro do formulário"),
-    ("--marker-ink", "--paper", TEXTO, "data, aba ativa, botão secundário"),
-    ("--marker-ink", "--card", TEXTO, "'quando' do cartão"),
-    ("--marker-ink", "--note", TEXTO, "dia com registro no calendário"),
-    ("--marker", "--paper", GRANDE, "h1 e a marca — só letra grande"),
-    # O teal é escrito e desenhado sempre sobre o cartão (o 'quando' da
-    # conquista, o número do relatório, a borda do cartão e da etiqueta de
-    # visto), nunca direto sobre a folha.
-    ("--teal", "--card", TEXTO, "conquista: 'quando', número do relatório e bordas"),
-    ("--on-marker", "--marker-ink", TEXTO, "letra dentro do botão cheio"),
-    ("--on-amber", "--amber", TEXTO, "dia do calendário sob o mouse"),
-    ("--danger", "--paper", TEXTO, "mensagem de erro"),
-    ("--danger", "--card", TEXTO, "botão Excluir"),
+    ("--ink-soft", "--card-2", TEXTO, "legenda dentro da fonte de tela do Hoje"),
+    ("--brand", "--bg", TEXTO, "link, total de descontos"),
+    ("--brand", "--card", TEXTO, "link e total dentro do cartão"),
+    ("--on-brand", "--brand", TEXTO, "letra dentro do botão cheio"),
+    ("--on-brand-soft", "--brand-soft", TEXTO, "item ativo do menu, filtro ligado, etiqueta de desconto"),
+    ("--teal", "--card", TEXTO, "número de prêmio no relatório"),
+    ("--on-teal-soft", "--teal-soft", TEXTO, "etiqueta de visto"),
+    ("--on-amber-soft", "--amber-soft", TEXTO, "aviso, etiqueta de festa e de a entregar"),
+    ("--danger", "--bg", TEXTO, "mensagem de erro"),
+    ("--danger", "--card", TEXTO, "botão Excluir, 'sem tela' no Hoje"),
+    # Bordas que delimitam componente: 3:1.
+    ("--outline", "--card", GRANDE, "borda de campo de formulário"),
+    # Os arcos do anel e os pontos das fontes são forma, não texto: 3:1 contra o
+    # cartão pra cada fonte se distinguir do trilho vazio.
+    ("--indigo", "--card", GRANDE, "arco do videogame no anel"),
+    ("--teal", "--card-2", GRANDE, "arco do celular, barra de prêmio"),
+    ("--amber", "--card", GRANDE, "arco do bônus"),
 ]
 
 
@@ -95,13 +99,15 @@ def test_contraste_minimo(tema: str, frente: str, fundo: str, minimo: float, ond
     )
 
 
-@pytest.mark.parametrize("nome", ["--paper", "--card", "--note", "--ink", "--ink-soft", "--teal"])
+@pytest.mark.parametrize(
+    "nome", ["--bg", "--card", "--card-2", "--ink", "--ink-soft", "--brand", "--teal", "--indigo", "--amber"]
+)
 def test_cor_muda_com_o_tema(nome: str) -> None:
     """Cor de superfície ou de texto tem que ter os dois valores.
 
     Um valor só significa que ela foi pensada num tema e herdada no outro — que
-    é exatamente como o teal entrou. Acento puramente decorativo (`--amber`,
-    `--coral`) fica de fora: ele não carrega texto nem delimita campo.
+    é exatamente como o teal entrou. Hoje toda cor da paleta carrega texto ou
+    desenha forma que precisa aparecer, então todas estão aqui.
     """
     assert _paleta("claro")[nome] != _paleta("escuro")[nome], (
         f"{nome} tem o mesmo valor nos dois temas — ou é `light-dark()`, "

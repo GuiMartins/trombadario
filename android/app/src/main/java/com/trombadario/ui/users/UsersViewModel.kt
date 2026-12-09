@@ -23,8 +23,6 @@ data class UserEditor(
     val password: String = "",
     val isAdmin: Boolean = false,
     val isActive: Boolean = true,
-    val canRequest: Boolean = true,
-    val canDiscuss: Boolean = true,
     /** Aniversário em ISO ("2014-03-25"), nulo quando não tem. Guardado como
      *  veio da API pra não converter em `LocalDate` e de volta a cada tecla. */
     val birthDate: String? = null,
@@ -74,8 +72,6 @@ class UsersViewModel(private val container: AppContainer) : ViewModel() {
                 displayName = user.displayName,
                 isAdmin = user.isAdmin,
                 isActive = user.isActive,
-                canRequest = user.canRequest,
-                canDiscuss = user.canDiscuss,
                 birthDate = user.birthDate,
             ),
             validationError = null,
@@ -128,8 +124,6 @@ class UsersViewModel(private val container: AppContainer) : ViewModel() {
                         displayName = editor.displayName.trim().ifBlank { null },
                         password = editor.password.ifBlank { null },
                         isActive = editor.isActive,
-                        canRequest = editor.canRequest,
-                        canDiscuss = editor.canDiscuss,
                         // Sempre mandado, inclusive nulo - é assim que se apaga
                         // uma data errada (ver UserUpdateDto). O editor carrega
                         // a data atual da conta, então salvar outra coisa a

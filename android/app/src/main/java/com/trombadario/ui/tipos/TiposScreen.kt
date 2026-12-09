@@ -1,7 +1,6 @@
 package com.trombadario.ui.tipos
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,7 +76,6 @@ fun TiposScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.tipos_title),
@@ -86,7 +83,7 @@ fun TiposScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -102,7 +99,7 @@ fun TiposScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = viewModel::startCreate,
             ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tipos_new))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.tipos_new))
             }
         },
     ) { padding ->
@@ -540,7 +537,6 @@ private fun TipoCard(
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(text = tipo.name, style = MaterialTheme.typography.bodyLarge)
@@ -614,7 +610,6 @@ private fun PremioCard(premio: GeneralRewardDto, onClick: () -> Unit, onDelete: 
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -634,7 +629,6 @@ private fun TelaCard(filho: UserDto, regra: ScreenRulesDto?, onClick: () -> Unit
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(text = filho.displayName, style = MaterialTheme.typography.bodyLarge)

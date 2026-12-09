@@ -13,9 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -37,8 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.trombadario.R
-import com.trombadario.data.remote.CategoriaDeConquista
-import com.trombadario.data.remote.Tipo
 import com.trombadario.data.remote.TrombadiceCategoryDto
 import com.trombadario.data.remote.UserDto
 import java.time.Instant
@@ -63,15 +61,11 @@ fun FiltroBar(
     children: List<UserDto>,
     selectedChildId: Int?,
     onSelectChild: (Int?) -> Unit,
-    kind: String?,
-    onSelectKind: (String?) -> Unit,
     /** Os tipos cadastrados pelo pai. Vem de fora porque quem busca é o
      *  ViewModel da tela - a barra só desenha. */
     tipos: List<TrombadiceCategoryDto>,
     categoryId: Int?,
     onSelectCategoryId: (Int?) -> Unit,
-    conquistaCategory: String?,
-    onSelectConquistaCategory: (String?) -> Unit,
     busca: String,
     onBuscaChange: (String) -> Unit,
     onBuscar: () -> Unit,
@@ -105,45 +99,16 @@ fun FiltroBar(
 
         LinhaDeChips {
             FilterChip(
-                selected = kind == null,
-                onClick = { onSelectKind(null) },
-                label = { Text(stringResource(R.string.tipo_tudo)) },
-            )
-            Tipo.TODOS.forEach { valor ->
-                FilterChip(
-                    selected = kind == valor,
-                    onClick = { onSelectKind(valor) },
-                    label = { Text(stringResource(rotuloDoTipoPlural(valor))) },
-                )
-            }
-        }
-
-        LinhaDeChips {
-            FilterChip(
-                selected = categoryId == null && conquistaCategory == null,
+                selected = categoryId == null,
                 onClick = { onSelectCategoryId(null) },
                 label = { Text(stringResource(R.string.categoria_qualquer)) },
             )
-            // Com um tipo escolhido, só a lista dele: oferecer "falta de
-            // respeito" numa lista de conquistas seria oferecer um filtro que
-            // nunca acha nada.
-            if (kind != Tipo.CONQUISTA) {
-                tipos.forEach { tipo ->
-                    FilterChip(
-                        selected = categoryId == tipo.id,
-                        onClick = { onSelectCategoryId(tipo.id) },
-                        label = { Text(tipo.name) },
-                    )
-                }
-            }
-            if (kind != Tipo.TROMBADICE) {
-                CategoriaDeConquista.TODAS.forEach { valor ->
-                    FilterChip(
-                        selected = conquistaCategory == valor,
-                        onClick = { onSelectConquistaCategory(valor) },
-                        label = { Text(stringResource(rotuloDaConquista(valor))) },
-                    )
-                }
+            tipos.forEach { tipo ->
+                FilterChip(
+                    selected = categoryId == tipo.id,
+                    onClick = { onSelectCategoryId(tipo.id) },
+                    label = { Text(tipo.name) },
+                )
             }
         }
 
@@ -162,7 +127,7 @@ fun FiltroBar(
                 keyboardActions = KeyboardActions(onSearch = { onBuscar() }),
                 trailingIcon = {
                     TextButton(onClick = onBuscar) {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.filtro_buscar))
+                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.filtro_buscar))
                     }
                 },
                 modifier = Modifier.weight(1f),
@@ -177,7 +142,7 @@ fun FiltroBar(
                 // botão não abre um calendário todo apagado.
                 onClick = { if (diasComRegistro.isNotEmpty()) mostrarCalendario = true },
                 enabled = diasComRegistro.isNotEmpty(),
-                leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
                 label = {
                     Text(
                         if (dia != null) {
@@ -197,7 +162,7 @@ fun FiltroBar(
             if (filtrando) {
                 AssistChip(
                     onClick = onLimpar,
-                    leadingIcon = { Icon(Icons.Default.Close, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
                     label = { Text(stringResource(R.string.filtro_limpar)) },
                 )
             }

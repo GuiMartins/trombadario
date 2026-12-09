@@ -43,28 +43,3 @@ def test_data_sem_fuso_e_rejeitada_com_422(client: TestClient, admin: User, chil
     )
 
     assert response.status_code == 422
-
-
-def test_castigo_tambem_devolve_data_com_offset(
-    client: TestClient, admin: User, child: User
-) -> None:
-    trombadice = client.post(
-        "/api/trombadices",
-        headers=as_admin(client),
-        json=corpo_de_trombadice(
-            client, child.id, title="Bagunça", occurred_at="2026-08-01T14:30:00-03:00"
-        ),
-    ).json()
-    created = client.post(
-        "/api/punishments",
-        headers=as_admin(client),
-        json={
-            "child_id": child.id,
-            "starts_at": "2026-08-01T14:30:00-03:00",
-            "ends_at": "2026-08-03T14:30:00-03:00",
-            "trombadice_ids": [trombadice["id"]],
-        },
-    ).json()
-
-    assert created["starts_at"].endswith("Z") or "+00:00" in created["starts_at"]
-    assert created["starts_at"].startswith("2026-08-01T17:30")

@@ -6,14 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A paleta do painel web ganhou um teste assim (`test_contraste.py`) depois que
- * o teal das conquistas entrou com o mesmo tom nos dois temas e reprovava no
- * claro - 2,9:1 contra os 4,5:1 exigidos. O Android tinha o bug irmão:
- * `AccentTeal`/`AccentAmber` (Color.kt) eram o mesmo hex em claro e escuro
- * porque um comentário dizia "são identidade, não superfície" - a mesma
- * desculpa que quebrou o teal da web. Este teste refaz a conta nos dois temas
- * pra cada par cor-de-fundo/cor-de-texto que o Material realmente empareja,
- * pra um acento novo com um valor só não voltar a passar despercebido.
+ * O irmão do `test_contraste.py` da web: refaz a conta nos dois temas pra cada
+ * par cor-de-fundo/cor-de-texto que o app realmente empareja. Nasceu porque um
+ * acento com o mesmo tom nos dois temas passava no tema em que foi olhado e
+ * reprovava no outro - e isso só aparece medindo.
  */
 class ContrastTest {
 
@@ -76,15 +72,37 @@ class ContrastTest {
     }
 
     @Test
-    fun `teal da conquista continua legivel nos dois temas`() {
-        checar("conquista claro", ConquistaTeal, CardLight, minimoTexto)
-        checar("conquista escuro", ConquistaTealDark, CardDark, minimoTexto)
-    }
-
-    @Test
-    fun `assinatura da marca e a tinta de leitura continuam legiveis`() {
-        checar("marca claro", MarkerRed, PaperLight, minimoComponente)
-        checar("marca escuro", MarkerRedDark, PaperDark, minimoComponente)
-        checar("tinta de leitura claro", MarkerInk, PaperLight, minimoTexto)
+    fun `cores de trabalho continuam legiveis nos dois temas`() {
+        for ((tema, esquema, extra) in listOf(
+            Triple("claro", LightColors, LightExtra),
+            Triple("escuro", DarkColors, DarkExtra),
+        )) {
+            for ((nomeFundo, fundo) in listOf(
+                "fundo" to esquema.background,
+                "cartão" to esquema.surface,
+                "cartão 2" to esquema.surfaceContainerHighest,
+            )) {
+                checar("$tema conquista/$nomeFundo", extra.conquista, fundo, minimoTexto)
+                checar("$tema videogame/$nomeFundo", extra.videogame, fundo, minimoTexto)
+                checar("$tema marca/$nomeFundo", esquema.primary, fundo, minimoTexto)
+                checar("$tema âmbar/$nomeFundo", esquema.tertiary, fundo, minimoTexto)
+                checar("$tema secundário/$nomeFundo", esquema.onSurfaceVariant, fundo, minimoTexto)
+            }
+            checar(
+                "$tema conquistaContainer/onConquistaContainer",
+                extra.onConquistaContainer, extra.conquistaContainer, minimoTexto,
+            )
+            checar(
+                "$tema videogameContainer/onVideogameContainer",
+                extra.onVideogameContainer, extra.videogameContainer, minimoTexto,
+            )
+            checar(
+                "$tema tertiaryContainer/onTertiaryContainer",
+                esquema.onTertiaryContainer, esquema.tertiaryContainer, minimoTexto,
+            )
+            // A borda do campo de texto delimita componente: 3:1 basta.
+            checar("$tema outline/cartão", esquema.outline, esquema.surface, minimoComponente)
+            checar("$tema outline/fundo", esquema.outline, esquema.background, minimoComponente)
+        }
     }
 }

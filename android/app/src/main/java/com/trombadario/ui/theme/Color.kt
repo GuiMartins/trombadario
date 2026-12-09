@@ -2,92 +2,88 @@ package com.trombadario.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta de caderno de papel, amostrada direto do mockup do usuário
-// (pixels do PDF, não olhômetro).
-val PaperLight = Color(0xFFFBF4E2)        // fundo da folha
-val PaperRuleLight = Color(0xFFE6D9B8)    // linha pautada
-val PaperMarginLight = Color(0xFFE7A79A)  // margem vermelha da lateral
-val CardLight = Color(0xFFFFFDF7)         // card branco sobre a folha
-val NoteLight = Color(0xFFFFF0C2)         // card de recado, amarelo
-val NoteBorderLight = Color(0xFFFDE4AB)   // borda tracejada do recado
-val InkLight = Color(0xFF3A2E22)          // texto principal, marrom escuro
-// Texto secundário. O tom do mockup (#8A7357) reprovava em contraste nas três
-// superfícies (4,10 no papel, 4,42 no card, 3,96 no recado - o mínimo é 4,5).
-// Este dá 5,8 / 6,3 / 5,6, e continua claramente secundário contra os 12:1 do
-// texto principal.
-val InkSoftLight = Color(0xFF6F5C40)      // texto secundário
-// A mesa sob a folha, só visível em tela larga. Tem que ficar atrás da folha,
-// não competir com ela - por isso um tom mais fundo e menos saturado que o
-// papel, e não a cor do recado.
-val DeskLight = Color(0xFFE7D9BC)
+// Paleta "placar" (09/12/2026): superfície lisa sobre fundo neutro, um vermelho
+// de marca e três cores de trabalho com papel fixo - vermelho é desconto, teal é
+// coisa boa (conquista, prêmio, feito, celular), índigo é videogame, âmbar é
+// pendente e bônus. Os mesmos hex estão no `:root` do app.css; os pares que
+// carregam texto passam de 5:1 nos dois temas (ContrastTest e test_contraste.py).
 
-// A caneta vermelha do professor. Duas intensidades, e o motivo é contraste
-// medido, não gosto: o vermelho do mockup (MarkerRed) dá 3,3:1 sobre o papel -
-// suficiente para texto grande, reprovado para texto pequeno e para branco por
-// cima. MarkerInk é a mesma matiz mais funda, 4,9:1 no papel e 5,4:1 com branco.
-// Assinatura da marca fica no claro; tudo que é lido de perto usa o fundo.
-val MarkerRed = Color(0xFFE8562D)
-val MarkerInk = Color(0xFFC13A14)
-val OnMarkerRed = Color(0xFFFFFFFF)
+// ---------- claro ----------
+val BackgroundLight = Color(0xFFF5F5F2)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceLowLight = Color(0xFFFAFAF7)
+val SurfaceHighLight = Color(0xFFF0F0EC)
+val SurfaceHighestLight = Color(0xFFECECE7)
+val InkLight = Color(0xFF18181B)
+val InkSoftLight = Color(0xFF5C5C66)
+// Borda de campo: precisa de 3:1 contra o cartão (componente, não texto).
+val OutlineLight = Color(0xFF85858F)
+val DividerLight = Color(0xFFDDDDD7)
 
-// AccentTeal pinta o papel `secondary` do Material (fundo com texto branco em
-// cima). "São identidade, não superfície, ficam iguais nos dois temas" era a
-// desculpa daqui antes - e é a mesma que quebrou o teal da web: o mesmo tom
-// no claro e no escuro dava 2,98:1 contra o texto branco no claro (o mínimo é
-// 4,5:1). Este, escurecido, dá 5,12:1 no claro; no escuro o tom original já
-// passava contra o texto escuro usado lá (5,01:1), então só o claro precisou
-// de um valor novo - ver ConquistaTeal/ConquistaTealDark pro mesmo padrão.
-val AccentTeal = Color(0xFF1D7A77)
-val AccentTealDark = Color(0xFF40A4A1)
+val BrandLight = Color(0xFFBA3216)
+val OnBrandLight = Color(0xFFFFFFFF)
+val BrandContainerLight = Color(0xFFFFE2D9)
+val OnBrandContainerLight = Color(0xFF5A1606)
 
-// AccentAmber pinta `tertiary`. Ao contrário do teal, o tom em si não precisa
-// mudar entre os temas - quem faltava fixar era o texto por cima: `onTertiary`
-// nunca tinha sido definido em Theme.kt, então herdava o branco padrão do
-// Material em vez de tinta escura (1,86:1, ilegível). Com `onTertiary = InkLight`
-// nos dois esquemas (Theme.kt), este mesmo tom dá 5,79:1 - o mesmo raciocínio
-// do `--on-amber` da web, onde o âmbar também não muda mas o texto sim.
-val AccentAmber = Color(0xFFE0A030)
+val TealLight = Color(0xFF0D6E66)
+val TealContainerLight = Color(0xFFD5F5EE)
+val OnTealContainerLight = Color(0xFF0B4A44)
 
-// Tema escuro: mesma metáfora, papel de caderno velho sob luz baixa. Não é o
-// claro invertido - inverter um papel creme dá cinza sujo.
-val PaperDark = Color(0xFF241E18)
-val PaperRuleDark = Color(0xFF3A3026)
-val PaperMarginDark = Color(0xFF7A4A42)
-val CardDark = Color(0xFF2E2721)
-val NoteDark = Color(0xFF3D3320)
-val NoteBorderDark = Color(0xFF5C4A2A)
-val InkDark = Color(0xFFF2E7D5)
-val InkSoftDark = Color(0xFFB8A88E)
-val DeskDark = Color(0xFF17120E)
+val IndigoLight = Color(0xFF4F46E5)
+val IndigoContainerLight = Color(0xFFE4E3FF)
+val OnIndigoContainerLight = Color(0xFF2E2A8C)
 
-// Sobre papel escuro o vermelho puro do marcador some; esta é a mesma matiz
-// clareada pra manter contraste.
-val MarkerRedDark = Color(0xFFFF8A5E)
-val OnMarkerRedDark = Color(0xFF4A1600)
+val AmberLight = Color(0xFF8F5208)
+val AmberContainerLight = Color(0xFFFFEFC7)
+val OnAmberContainerLight = Color(0xFF5C3400)
 
 val ErrorLight = Color(0xFFB3261E)
-val ErrorDark = Color(0xFFFFB4AB)
 
-/**
- * A cor da conquista. É o teal que já existia na paleta do mockup, e serve
- * justamente porque não é a caneta vermelha: o pai bate o olho na lista e vê o
- * que é coisa boa sem precisar ler.
- */
-val ConquistaTeal = Color(0xFF2E7D7B)   // 4,6:1 no papel claro
-val ConquistaTealDark = Color(0xFF6FD3D0) // no papel escuro
+// ---------- escuro ----------
+// Não é o claro invertido: grafite levemente frio, e os acentos clareados até
+// passar de 7:1 sobre o cartão.
+val BackgroundDark = Color(0xFF111113)
+val SurfaceDark = Color(0xFF1B1B1F)
+val SurfaceLowDark = Color(0xFF18181B)
+val SurfaceHighDark = Color(0xFF222227)
+val SurfaceHighestDark = Color(0xFF26262C)
+val InkDark = Color(0xFFF3F3F4)
+val InkSoftDark = Color(0xFFA9A9B3)
+val OutlineDark = Color(0xFF7A7A85)
+val DividerDark = Color(0xFF2E2E35)
+
+val BrandDark = Color(0xFFFF8F73)
+val OnBrandDark = Color(0xFF3A0B00)
+val BrandContainerDark = Color(0xFF4A1A0E)
+val OnBrandContainerDark = Color(0xFFFFD9CE)
+
+val TealDark = Color(0xFF5EDCCB)
+val OnTealDark = Color(0xFF00201D)
+val TealContainerDark = Color(0xFF0E3B36)
+val OnTealContainerDark = Color(0xFFC6F5EC)
+
+val IndigoDark = Color(0xFFA5B4FC)
+val IndigoContainerDark = Color(0xFF25264A)
+val OnIndigoContainerDark = Color(0xFFDCDDFF)
+
+val AmberDark = Color(0xFFFBBF24)
+val OnAmberDark = Color(0xFF2A1A00)
+val AmberContainerDark = Color(0xFF3A2C0A)
+val OnAmberContainerDark = Color(0xFFFFE6A8)
+
+val ErrorDark = Color(0xFFFFB4AB)
 
 /**
  * As cores da festa de aniversário: confete, fogos e balões.
  *
  * Não entram no `ColorScheme` nem no `ContrastTest` porque **não carregam texto
- * nem delimitam campo** - são partículas desenhadas no `Canvas`, e é a regra
- * que o CSS da web já aplica a `--amber` e `--coral`. O que elas precisam é de
- * outra coisa: aparecer tanto sobre o papel creme quanto sobre o papel escuro,
- * então são todas de meio-tom - nada de amarelo-claro, que some no claro, nem
- * de vinho, que some no escuro.
+ * nem delimitam campo** - são partículas desenhadas no `Canvas`. O que elas
+ * precisam é aparecer tanto sobre o fundo claro quanto sobre o escuro, então são
+ * todas de meio-tom - nada de amarelo-claro, que some no claro, nem de vinho,
+ * que some no escuro.
  */
 val FestaCores = listOf(
-    Color(0xFFE4634F), // coral, o mesmo acento da paleta
+    Color(0xFFE4634F), // coral
     Color(0xFFE0A030), // âmbar
     Color(0xFF2E9E9B), // teal
     Color(0xFFD9548E), // rosa

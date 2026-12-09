@@ -1,7 +1,6 @@
 package com.trombadario.ui.users
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
@@ -14,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +64,6 @@ fun UsersScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.users_title),
@@ -74,7 +71,7 @@ fun UsersScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -89,7 +86,7 @@ fun UsersScreen(container: AppContainer, currentUser: UserDto, onBack: () -> Uni
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = viewModel::startCreate) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.users_new))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.users_new))
             }
         },
     ) { padding ->
@@ -161,7 +158,6 @@ private fun UserCard(
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -214,7 +210,7 @@ private fun UserCard(
             if (canDelete) {
                 IconButton(onClick = onDelete) {
                     Icon(
-                        Icons.Default.Delete,
+                        Icons.Rounded.Delete,
                         contentDescription = stringResource(R.string.action_delete),
                     )
                 }
@@ -300,24 +296,6 @@ private fun UserEditorDialog(
                             onCheckedChange = { value -> onChange { it.copy(isActive = value) } },
                         )
                         Text(stringResource(R.string.users_form_active))
-                    }
-                    if (!editor.isAdmin) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = editor.canRequest,
-                                onCheckedChange = { value -> onChange { it.copy(canRequest = value) } },
-                            )
-                            Text(stringResource(R.string.users_form_can_request))
-                        }
-                        // Desmarcar aqui some com a tela de Assuntos inteira do
-                        // app dele, não só com o botão de criar.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = editor.canDiscuss,
-                                onCheckedChange = { value -> onChange { it.copy(canDiscuss = value) } },
-                            )
-                            Text(stringResource(R.string.users_form_can_discuss))
-                        }
                     }
                 }
 

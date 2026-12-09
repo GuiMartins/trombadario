@@ -57,16 +57,12 @@ class FiltroBarTest {
                     ),
                     selectedChildId = null,
                     onSelectChild = {},
-                    kind = null,
-                    onSelectKind = {},
                     tipos = listOf(
                         TrombadiceCategoryDto(1, "Falta de respeito"),
                         TrombadiceCategoryDto(2, "Mentira"),
                     ),
                     categoryId = null,
                     onSelectCategoryId = {},
-                    conquistaCategory = null,
-                    onSelectConquistaCategory = {},
                     busca = "",
                     onBuscaChange = {},
                     onBuscar = {},
@@ -89,9 +85,8 @@ class FiltroBarTest {
         // fora - não existe mais enum no app pra isso.
         rule.onNodeWithText("Falta de respeito").assertExists()
         rule.onNodeWithText("Qualquer tipo").assertExists()
-        // Sem tipo de registro escolhido valem as duas listas.
-        rule.onNodeWithText("Ajudou sem pedir").assertExists()
-        rule.onNodeWithText("Conquistas").assertExists()
+        // Conquista saiu do app: nenhum chip de tipo de registro.
+        rule.onNodeWithText("Conquistas").assertDoesNotExist()
     }
 
     @Test

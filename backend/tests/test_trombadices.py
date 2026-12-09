@@ -34,7 +34,6 @@ def test_admin_cadastra(client: TestClient, admin: User, child: User) -> None:
     assert trombadice["title"] == "Bagunça na sala"
     assert trombadice["child_id"] == child.id
     assert trombadice["author_id"] == admin.id
-    assert trombadice["task_id"] is None
 
 
 def test_filho_nao_pode_cadastrar(client: TestClient, admin: User, child: User) -> None:
@@ -161,3 +160,46 @@ def test_occurred_at_e_independente_do_created_at(
     stored = db.get(Trombadice, trombadice["id"])
     assert stored.occurred_at == datetime(2026, 8, 1, 14, 30, tzinfo=UTC)
     assert stored.created_at != stored.occurred_at
+
+
+# --------------------------------------------------------------------------
+# O app é só os Combinados: conquista, tarefa, castigo, pedido e assunto saíram.
+# --------------------------------------------------------------------------
+
+
+def test_conquista_antiga_nao_aparece_em_lugar_nenhum(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    from app.models import ConquistaCategory, Kind
+
+    antiga = Trombadice(
+        title="Ajudou",
+        kind=Kind.CONQUISTA,
+        conquista_category=ConquistaCategory.AJUDOU,
+        occurred_at=datetime(2026, 8, 1, 12, tzinfo=UTC),
+        child_id=child.id,
+        author_id=admin.id,
+    )
+    db.add(antiga)
+    db.commit()
+    create(client, as_admin(client), child.id, "Mentiu")
+
+    for headers in (as_admin(client), as_child(client)):
+        titulos = [t["title"] for t in client.get("/api/trombadices", headers=headers).json()]
+        assert titulos == ["Mentiu"]
+    assert client.get(f"/api/trombadices/{antiga.id}", headers=as_admin(client)).status_code == 404
+
+
+def test_cadastrar_sempre_e_trombadice(client: TestClient, admin: User, child: User) -> None:
+    corpo = corpo_de_trombadice(client, child.id, occurred_at=OCCURRED_AT)
+    resposta = client.post(
+        "/api/trombadices", headers=as_admin(client), json={**corpo, "kind": "conquista"}
+    )
+
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["kind"] == "trombadice"
+
+
+def test_rotas_das_funcoes_que_sairam_nao_existem(client: TestClient, admin: User) -> None:
+    for rota in ("/api/tasks", "/api/punishments", "/api/pedidos", "/api/assuntos"):
+        assert client.get(rota, headers=as_admin(client)).status_code == 404, rota
