@@ -1,0 +1,46 @@
+{# As anotações agrupadas por dia, uma linha cada: o tipo em destaque, o que foi
+   escrito ao lado, o custo e a hora à direita. Usado pela lista de Anotações e
+   pelas últimas do Hoje; `com_acoes` liga Editar/Excluir (que precisam de `url`). #}
+{% for d in dias %}
+<div class="dia-cabeca">
+  <span>{{ d.rotulo }}</span>
+  {% if d.custo %}<span>−{{ d.custo | minutos }}</span>{% endif %}
+</div>
+<div class="cartao dia">
+  {% for t in d.itens %}
+  {% set tipo = t.category.name if t.category else t.display_title %}
+  <div class="anotacao">
+    <span class="ponto"></span>
+    <div class="cresce">
+      <b>{{ tipo }}</b>
+      <span class="sub">
+        {%- set partes = [] -%}
+        {%- if t.description and t.description != tipo %}{% set _ = partes.append(t.description) %}{% endif -%}
+        {%- if children_by_id | length > 1 and t.child_id in children_by_id %}{% set _ = partes.append(children_by_id[t.child_id].display_name) %}{% endif -%}
+        {{ partes | join(' · ') }}
+      </span>
+      {# Só o que ele ainda não viu é notícia; a hora do visto não cabe numa linha. #}
+      {% if not t.seen_at %}<span class="etiqueta fim">ainda não viu</span>{% endif %}
+    </div>
+    <div class="custo">
+      {% if t.penalty_minutes is not none %}
+        {% if t.penalty_minutes %}<b>−{{ t.penalty_minutes | minutos }}</b>{% else %}<span class="sub">perdoado</span>{% endif %}
+      {% endif %}
+      <span class="sub">{{ t.occurred_at.astimezone().strftime('%H:%M') }}</span>
+    </div>
+    {% if com_acoes %}
+    <div class="acoes">
+      {# Link comum de propósito: o HTMX aqui em volta só troca a lista, e
+         editar precisa recarregar a página para o formulário lá de cima vir
+         preenchido. Leva os filtros junto para não voltar pra lista inteira. #}
+      <a class="mini secundario" href="{{ url(editar=t.id) }}#editar">Editar</a>
+      <form method="post" action="/trombadices/{{ t.id }}/delete"
+            hx-confirm="Excluir esta anotação? Isso não tem volta.">
+        <button class="mini perigo">Excluir</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}

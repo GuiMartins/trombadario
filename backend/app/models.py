@@ -357,6 +357,17 @@ class Trombadice(Base):
     author: Mapped[User] = relationship(foreign_keys=[author_id])
     task: Mapped["Task | None"] = relationship(back_populates="trombadices")
     category: Mapped["TrombadiceCategory | None"] = relationship()
+    # Só leitura: quem cria e apaga o desconto é `app/desconto.py` (e o CASCADE
+    # do banco). Aqui é pra lista dizer quanto cada anotação custou.
+    penalties: Mapped[list["ScreenPenalty"]] = relationship(viewonly=True)
+
+    @property
+    def penalty_minutes(self) -> int | None:
+        """Quanto de tela esta anotação tirou: a soma do que não foi perdoado.
+        Zero = teve desconto e foi perdoado; nulo = não gerou desconto."""
+        if not self.penalties:
+            return None
+        return sum(p.minutes for p in self.penalties if p.forgiven_at is None)
 
     @property
     def category_name(self) -> str | None:

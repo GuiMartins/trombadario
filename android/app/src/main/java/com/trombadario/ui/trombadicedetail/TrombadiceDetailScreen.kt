@@ -129,6 +129,21 @@ fun TrombadiceDetailScreen(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
+                    // A lista só avisa o que ele ainda não viu; a hora mora aqui.
+                    if (currentUser.isAdmin) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            text = event.seenAt?.let {
+                                stringResource(R.string.visto_em, parseInstant(it).formatDateTime())
+                            } ?: stringResource(R.string.visto_ainda_nao),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (event.seenAt == null) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
                 }
             }
         }

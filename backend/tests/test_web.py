@@ -850,7 +850,7 @@ def test_hoje_mostra_premio_e_entrega(
     pagina = client.get("/").text
 
     assert "Próximos prêmios" in pagina
-    assert "faltam 6 dias" in pagina
+    assert "<b class=\"cresce\">6 dias</b>" in pagina
     assert "A entregar" in pagina
     ganho = db.scalar(select(EarnedReward))
     client.post(f"/premios/{ganho.id}/entregar", data={"voltar": "/"}, follow_redirects=False)

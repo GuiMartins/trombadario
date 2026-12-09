@@ -75,9 +75,16 @@ sobrou", e isso pede placar, não diário.
 - **`ExtraColors` por `CompositionLocal`**: as cores de trabalho que o
   `ColorScheme` não tem nome pra dizer (teal, índigo, âmbar) seguem o tema
   escolhido em Ajustes, não só o do sistema.
-- **O Hoje é um anel** com o dia inteiro de tela: cada arco é uma fonte
-  (videogame, celular, bônus) e o trilho é o que foi descontado. No painel o
-  anel é SVG calculado no Jinja, sem JavaScript.
+- **O Hoje é uma barra** com o dia inteiro de tela: um número grande, e embaixo
+  cada trecho é uma fonte (videogame, celular, bônus) e o cinza é o que foi
+  descontado. Até 09/12/2026 era um anel centralizado, que gastava meia tela pra
+  dizer um número ("muito vertical"). No painel as larguras saem do Jinja em
+  `flex-grow`, sem JavaScript.
+- **Menos vertical, de propósito.** Prêmios a caminho em grade de dois, prêmios
+  ganhos recolhidos nos três últimos (o que falta entregar sempre aparece), e as
+  anotações agrupadas por dia, uma linha cada, com o custo na própria linha
+  (`penalty_minutes` na resposta da lista). A hora do "visto" mora no detalhe; a
+  lista só avisa "ainda não viu".
 - **`secondaryContainer` precisa estar definido** no tema do Android. Sem ele o
   Material entrega o lilás padrão em chip selecionado e no indicador da nav bar.
 
@@ -230,7 +237,7 @@ Trombadário aparecendo assim mesmo.
   `UserUpdateDto` a ser o único campo com `@EncodeDefault(ALWAYS)`, porque a
   kotlinx omite valor default do corpo.
 
-**A festa é desenhada, não é imagem nem GIF** — mesma decisão do anel do
+**A festa é desenhada, não é imagem nem GIF** — mesma decisão da barra do
 Hoje: fogos, confete e balões acompanham qualquer tela sem esticar
 nem cortar, e o APK não engorda. Um `rememberInfiniteTransition` só, compartilhado
 por tudo, e cada partícula tira a posição da fase dela dentro do ciclo. **Toda
@@ -468,7 +475,7 @@ tela de verdade, e o carimbo mentiria pro pai.
 > com os canais das funções que saíram em 09/12/2026.
 
 **Os sons são sintetizados, não baixados** (`tools/gerar_sons_de_notificacao.py`)
-— mesma escolha do anel do Hoje ser desenhado em vez de imagem importada. Nenhuma
+— mesma escolha da barra do Hoje ser desenhada em vez de imagem importada. Nenhuma
 licença de áudio pra rastrear, arquivos de ~20 KB, e o timbre fica ajustável num
 script legível em vez de num binário sem procedência. O script é determinístico:
 rodar de novo não suja o diff.

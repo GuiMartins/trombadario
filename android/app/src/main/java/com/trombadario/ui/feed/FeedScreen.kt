@@ -1,16 +1,24 @@
 package com.trombadario.ui.feed
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import com.trombadario.ui.components.formatMinutos
+import com.trombadario.ui.components.formatTime
+import com.trombadario.ui.components.toLocalDate
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.SentimentDissatisfied
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -57,11 +64,9 @@ import com.trombadario.ui.components.AdaptiveScreen
 import com.trombadario.ui.components.AppUpdateBanner
 import com.trombadario.ui.components.AppTopBar
 import com.trombadario.ui.components.FiltroBar
-import com.trombadario.ui.components.IconBadge
 import com.trombadario.ui.components.nomeDoTipo
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
-import com.trombadario.ui.components.formatDateTime
 import com.trombadario.ui.components.parseInstant
 import com.trombadario.ui.viewModelFactory
 
@@ -132,6 +137,32 @@ fun FeedScreen(
                         )
 
                         else -> Column(Modifier.fillMaxSize()) {
+                            // Os tipos à vista: é o filtro que mais se usa, e
+                            // dentro da folha ele custava dois toques.
+                            val tipos = state.tipos.filter { it.isActive || it.id == state.categoryId }
+                            if (tipos.isNotEmpty()) {
+                                Row(
+                                    Modifier
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    FilterChip(
+                                        selected = state.categoryId == null,
+                                        onClick = { viewModel.selectCategoryId(null) },
+                                        label = { Text(stringResource(R.string.feed_filter_all)) },
+                                    )
+                                    tipos.forEach { tipo ->
+                                        FilterChip(
+                                            selected = tipo.id == state.categoryId,
+                                            onClick = {
+                                                viewModel.selectCategoryId(tipo.id.takeIf { it != state.categoryId })
+                                            },
+                                            label = { Text(tipo.name) },
+                                        )
+                                    }
+                                }
+                            }
                             PullToRefreshBox(
                                 isRefreshing = state.refreshing,
                                 onRefresh = { viewModel.load(isRefresh = true) },
@@ -150,25 +181,31 @@ fun FeedScreen(
                                         message = "",
                                     )
                                 } else {
+                                    val porDia = remember(state.events) {
+                                        state.events.groupBy { parseInstant(it.occurredAt).toLocalDate() }.toList()
+                                    }
                                     LazyColumn(
                                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                            start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp,
+                                            start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp,
                                         ),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        items(state.events, key = { it.id }) { event ->
-                                            EventCard(
-                                                event = event,
-                                                childName = if (currentUser.isAdmin && state.children.size > 1) {
-                                                    viewModel.displayNameOf(event.childId)
-                                                } else {
-                                                    null
+                                        items(porDia, key = { it.first.toString() }) { (dia, doDia) ->
+                                            DiaCard(
+                                                dia = dia,
+                                                eventos = doDia,
+                                                childNameOf = { id ->
+                                                    if (currentUser.isAdmin && state.children.size > 1) {
+                                                        viewModel.displayNameOf(id)
+                                                    } else {
+                                                        null
+                                                    }
                                                 },
-                                                // "Visto" é informação pro pai. Mostrar pro
-                                                // filho que o pai sabe que ele viu não
+                                                // "Ainda não viu" é informação pro pai. Mostrar
+                                                // pro filho que o pai sabe se ele viu não
                                                 // acrescenta nada e pesa.
                                                 mostrarVisto = currentUser.isAdmin,
-                                                onClick = { onOpenTrombadice(event.id) },
+                                                onOpen = onOpenTrombadice,
                                             )
                                         }
                                     }
@@ -209,64 +246,112 @@ fun FeedScreen(
     }
 }
 
+/** Um dia da lista: o rótulo (Hoje, Ontem, "sáb, 05/12"), quanto custou, e as
+ *  anotações dele num cartão só, uma linha cada. */
 @Composable
-private fun EventCard(
+private fun DiaCard(
+    dia: LocalDate,
+    eventos: List<TrombadiceDto>,
+    childNameOf: (Int) -> String?,
+    mostrarVisto: Boolean,
+    onOpen: (Int) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val hoje = LocalDate.now()
+    val rotulo = when (dia) {
+        hoje -> stringResource(R.string.feed_dia_hoje)
+        hoje.minusDays(1) -> stringResource(R.string.feed_dia_ontem)
+        // O Java abrevia o dia da semana com ponto ("qua."); no rótulo ele sobra.
+        else -> dia.format(if (dia.year == hoje.year) DIA_CURTO else DIA_COM_ANO).replace(".", "")
+    }
+    val custo = eventos.sumOf { it.penaltyMinutes ?: 0 }
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                rotulo.uppercase(PT_BR),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (custo > 0) {
+                Text("−" + formatMinutos(custo), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        ) {
+            eventos.forEachIndexed { i, event ->
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 34.dp), color = scheme.outlineVariant)
+                EventoLinha(event, childNameOf(event.childId), mostrarVisto, onClick = { onOpen(event.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventoLinha(
     event: TrombadiceDto,
     childName: String?,
     mostrarVisto: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+    // O tipo em destaque e o que foi escrito embaixo; sem tipo (registro
+    // antigo), o título faz as vezes dele.
+    val tipo = nomeDoTipo(event) ?: event.title
+    val detalhe = listOfNotNull(
+        event.description.trim().takeIf { it.isNotEmpty() && it != tipo },
+        childName,
+    ).joinToString(" · ")
+    val naoViu = mostrarVisto && event.seenAt == null
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconBadge(
-                icon = Icons.Rounded.PriorityHigh,
-                container = scheme.primaryContainer,
-                content = scheme.onPrimaryContainer,
-                contentDescription = stringResource(R.string.tipo_trombadice),
-            )
-            Column(Modifier.weight(1f)) {
+        Box(Modifier.size(8.dp).background(scheme.primary, CircleShape))
+        Column(Modifier.weight(1f)) {
+            Text(tipo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detalhe.isNotEmpty() || naoViu) {
                 Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
+                    text = listOfNotNull(
+                        detalhe.takeIf { it.isNotEmpty() },
+                        stringResource(R.string.visto_ainda_nao).takeIf { naoViu },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (event.description.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = event.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                // A etiqueta do tipo só quando ela acrescenta: o título já é o
-                // nome do tipo no que foi cadastrado sem texto escrito à mão, e
-                // repetir "Mentira" embaixo de "Mentira" é ruído.
-                val tipo = nomeDoTipo(event)?.takeIf { it != event.title }
-                val meta = listOfNotNull(parseInstant(event.occurredAt).formatDateTime(), tipo, childName)
-                Text(
-                    text = meta.joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                if (mostrarVisto) {
-                    Text(
-                        text = event.seenAt?.let {
-                            stringResource(R.string.visto_em, parseInstant(it).formatDateTime())
-                        } ?: stringResource(R.string.visto_ainda_nao),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (event.seenAt == null) scheme.primary else scheme.onSurfaceVariant,
-                    )
-                }
             }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            event.penaltyMinutes?.let { minutos ->
+                Text(
+                    text = if (minutos > 0) "−" + formatMinutos(minutos) else stringResource(R.string.feed_perdoado),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (minutos > 0) scheme.primary else scheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                parseInstant(event.occurredAt).formatTime(),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
         }
     }
 }
+
+private val PT_BR = Locale("pt", "BR")
+private val DIA_CURTO = DateTimeFormatter.ofPattern("EEE, dd/MM", PT_BR)
+private val DIA_COM_ANO = DateTimeFormatter.ofPattern("EEE, dd/MM/yyyy", PT_BR)

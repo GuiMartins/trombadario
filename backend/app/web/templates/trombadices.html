@@ -64,41 +64,8 @@
   {% endwith %}
 {% endif %}
 
-{% if trombadices %}
-  {% for t in trombadices %}
-  <div class="cartao">
-    <div class="linha">
-      <div class="cresce">
-        <span class="quando">{{ t.occurred_at.astimezone().strftime('%d/%m/%Y às %H:%M') }}</span>
-        <p class="titulo">{{ t.display_title }}</p>
-        <p class="sub">
-          {{ children_by_id[t.child_id].display_name if t.child_id in children_by_id else 'Filho' }}
-          {% if t.description %}— {{ t.description }}{% endif %}
-        </p>
-        {# A etiqueta só quando ela acrescenta: com o título já saindo do
-           tipo, repetir "Mentira" embaixo de "Mentira" é ruído. Sobra no que
-           foi cadastrado com título escrito à mão, antes desta mudança. #}
-        {% set nome_do_tipo = t.category.name if t.category else '' %}
-        {% if nome_do_tipo and nome_do_tipo != t.display_title %}<span class="etiqueta">{{ nome_do_tipo }}</span>{% endif %}
-        {% if t.seen_at %}
-          <span class="etiqueta visto">visto {{ t.seen_at.astimezone().strftime('%d/%m às %H:%M') }}</span>
-        {% else %}
-          <span class="etiqueta fim">ainda não viu</span>
-        {% endif %}
-      </div>
-      <div class="acoes">
-        {# Link comum de propósito: o HTMX aqui em volta só troca a lista, e
-           editar precisa recarregar a página para o formulário lá de cima vir
-           preenchido. Leva os filtros junto para não voltar pra lista inteira. #}
-        <a class="mini secundario" href="{{ url(editar=t.id) }}#editar">Editar</a>
-        <form method="post" action="/trombadices/{{ t.id }}/delete"
-              hx-confirm="Excluir esta anotação? Isso não tem volta.">
-          <button class="mini perigo">Excluir</button>
-        </form>
-      </div>
-    </div>
-  </div>
-  {% endfor %}
+{% if dias %}
+  {% with com_acoes = true %}{% include "_dias.html" %}{% endwith %}
 {% elif children %}
   <div class="vazio">Nada por aqui com esses filtros.</div>
 {% endif %}
