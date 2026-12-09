@@ -54,7 +54,10 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        # -PversionName stamps the tag just computed into the APK, so the installed
+        # app knows which release it is and the self-update can compare against
+        # GitHub's latest (see app/build.gradle.kts).
+        run: ./gradlew assembleRelease -PversionName=${{ steps.tag_version.outputs.new_version }}
 
       - name: Delete decoded keystore
         if: always()

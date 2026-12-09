@@ -96,6 +96,22 @@
     <string name="settings_logout">Sair</string>
     <string name="settings_change_server">Trocar de servidor</string>
     <string name="settings_change_server_warning">Você vai precisar entrar de novo.</string>
+    <string name="settings_section_about">Sobre</string>
+    <string name="settings_version">Versão %1$s</string>
+    <string name="settings_update_check">Procurar atualização</string>
+    <string name="settings_update_auto_hint">O app procura versão nova no GitHub sempre que abre</string>
+    <string name="settings_update_checking">Procurando…</string>
+    <string name="settings_update_up_to_date">Já está na versão mais nova</string>
+    <string name="settings_update_dev_build">Build de desenvolvimento: sem atualização automática</string>
+    <string name="update_downloading">Baixando a versão %1$s… %2$d%%</string>
+    <string name="update_installing">Instalando a atualização…</string>
+    <string name="update_ready">Versão %1$s pronta pra instalar</string>
+    <string name="update_action_install">Atualizar</string>
+    <string name="update_error_check">Não deu pra procurar atualização (sem internet?)</string>
+    <string name="update_error_download">Falha ao baixar a atualização</string>
+    <string name="update_error_invalid_apk">O arquivo baixado não é uma atualização válida do Trombadário</string>
+    <string name="update_error_install">Falha ao instalar a atualização: %1$s</string>
+    <string name="update_error_signature">a versão instalada foi assinada com outra chave (build de teste?). Desinstale e instale a release do GitHub.</string>
 
     <!-- Navegação -->
     <string name="nav_feed">Anotações</string>

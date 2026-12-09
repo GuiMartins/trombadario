@@ -891,6 +891,41 @@ Isso começou como "evitar abstração prematura", mas virou requisito: é o que
 garante que, quando o gate bloqueia, não existe dado no aparelho pra vazar.
 **Não adicionar cache offline sem revisitar a regra de "só em casa" acima.**
 
+### Atualização automática pelo GitHub Releases
+
+Pedido do usuário (09/12/2026), no mesmo desenho do Casshole: o app é side-load,
+nenhuma loja atualiza ele. `update/AppUpdateCoordinator`, chamado do
+`TrombadarioApp.onCreate()` uma vez por cold start, descobre a última release,
+compara com o `BuildConfig.VERSION_NAME` e, se for mais nova, **baixa o APK
+sozinho** em `cacheDir/updates/`. Antes de oferecer, confere o pacote e se o
+`versionCode` é maior. **Instalar é um toque** (aviso no topo do Feed, ou
+Configurações → Sobre), porque instalar update do próprio app mata o processo, e
+fazer isso sem aviso fecharia o app no meio do uso. A instalação é pelo
+`PackageInstaller`, e com `UPDATE_PACKAGES_WITHOUT_USER_ACTION` o Android 12+ não
+pede confirmação depois que o usuário liberou "instalar apps desconhecidos" pro
+Trombadário, uma vez, pelo diálogo do próprio sistema.
+
+- **É a única saída do app pra internet, e não passa pelo gate de casa — de
+  propósito.** O gate protege os dados da família; o GitHub não recebe dado
+  nenhum (pergunta qual é a versão e baixa um APK público), e o cliente HTTP é
+  outro, sem o token e sem o endereço do servidor.
+- **Não usa `api.github.com`.** A API libera 60 requisições por hora **por IP**
+  sem login, e a casa inteira sai por um IP só, junto com todo app que consulta
+  o GitHub — o limite já estava estourado no dia em que isto foi testado. Em vez
+  disso lê o redirect documentado de `github.com/.../releases/latest` (302 para
+  `.../releases/tag/vX.Y.Z`, sem rascunho nem pré-release) e baixa de
+  `.../releases/download/vX.Y.Z/trombadario-vX.Y.Z.apk`, o nome que o
+  `release.yml` dá. Mudar o nome do APK lá quebra a atualização.
+- **Build local não procura nada**: sem tag, a versão é `0.0.0-dev`, que não é
+  SemVer. E o Android recusa APK assinado com outra chave, então build debug
+  nunca "atualiza" pra release (a tela explica e manda desinstalar). O caminho
+  completo de instalação só se prova com uma release assinada instalada — a
+  keystore só existe no CI. O resto (descobrir, baixar, validar, aviso, diálogo
+  do sistema) foi testado no emulador com um debug carimbado de versão antiga
+  (`./gradlew assembleDebug -PversionName=0.0.1`).
+- **A primeira versão com isto tem que ser instalada na mão** nos celulares; dali
+  em diante elas chegam sozinhas.
+
 ### Screenshot bloqueado
 
 `window.setFlags(FLAG_SECURE, FLAG_SECURE)` no `onCreate` da `MainActivity`
@@ -1075,6 +1110,14 @@ caminho só-JVM que valha a pena fingir.
 `mathieudutour/github-tag-action` calcula o SemVer pelos Conventional Commits →
 `assembleRelease` assinado e minificado (R8) → `softprops/action-gh-release`
 publica `trombadario-vX.Y.Z.apk`.
+
+**A versão do APK vem da tag**: o workflow passa `-PversionName=X.Y.Z` pro
+Gradle, e o `versionCode` sai dela (`major×10000 + minor×100 + patch`, a mesma
+conta do Casshole). Antes eram números escritos no `build.gradle.kts` e
+"sincronizados" num commit depois de cada release — o APK publicado dizia ser a
+versão anterior, o que tornaria a atualização automática impossível (ela compara
+a versão instalada com a tag). Esses commits de sincronização não existem mais.
+Build local sai `0.0.0-dev`.
 
 ### Keystore
 
