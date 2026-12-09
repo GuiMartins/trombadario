@@ -4,6 +4,20 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// The published version is decided by the tag the release workflow computes, which
+// passes it back in as -PversionName (see .github/workflows/release.yml) - so the APK
+// says the same version as the GitHub release it came from, and the self-update can
+// compare the two. A local build has no tag and says so ("-dev"), which also turns the
+// self-update off. Same scheme as the Casshole.
+fun versionCodeFrom(versionName: String): Int {
+    val parts = versionName.substringBefore("-").split(".").mapNotNull { it.toIntOrNull() }
+    if (parts.size < 3) return 1
+    // Android rejects 0 - the dev fallback ("0.0.0-dev") would land there.
+    return (parts[0] * 10_000 + parts[1] * 100 + parts[2]).coerceAtLeast(1)
+}
+
+val appVersionName = (findProperty("versionName") as String?)?.removePrefix("v") ?: "0.0.0-dev"
+
 android {
     namespace = "com.trombadario"
     compileSdk = 34
@@ -12,8 +26,8 @@ android {
         applicationId = "com.trombadario"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.6.1"
+        versionCode = versionCodeFrom(appVersionName)
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -56,6 +70,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     composeOptions {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,6 +56,7 @@ import com.trombadario.R
 import com.trombadario.data.remote.TrombadiceDto
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.components.AdaptiveScreen
+import com.trombadario.ui.components.AppUpdateBanner
 import com.trombadario.ui.components.AppTopBar
 import com.trombadario.ui.components.FiltroBar
 import com.trombadario.ui.components.corDaConquista
@@ -120,56 +122,61 @@ fun FeedScreen(
         },
     ) { padding ->
         AdaptiveScreen(modifier = Modifier.padding(padding)) {
-            when {
-                state.loading -> LoadingScreen()
+            Column(Modifier.fillMaxSize()) {
+                AppUpdateBanner()
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    when {
+                        state.loading -> LoadingScreen()
 
-                state.error -> MessageScreen(
-                    icon = Icons.Default.SentimentDissatisfied,
-                    title = stringResource(R.string.feed_error),
-                    message = "",
-                    actionLabel = stringResource(R.string.action_retry),
-                    onAction = viewModel::load,
-                )
+                        state.error -> MessageScreen(
+                            icon = Icons.Default.SentimentDissatisfied,
+                            title = stringResource(R.string.feed_error),
+                            message = "",
+                            actionLabel = stringResource(R.string.action_retry),
+                            onAction = viewModel::load,
+                        )
 
-                else -> Column(Modifier.fillMaxSize()) {
-                    PullToRefreshBox(
-                        isRefreshing = state.refreshing,
-                        onRefresh = { viewModel.load(isRefresh = true) },
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                    ) {
-                        if (state.events.isEmpty()) {
-                            MessageScreen(
-                                icon = Icons.Default.SentimentDissatisfied,
-                                title = stringResource(
-                                    when {
-                                        state.filtrando -> R.string.filtro_nenhum_resultado
-                                        currentUser.isAdmin -> R.string.feed_empty_admin
-                                        else -> R.string.feed_empty
-                                    }
-                                ),
-                                message = "",
-                            )
-                        } else {
-                            LazyColumn(
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp,
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                        else -> Column(Modifier.fillMaxSize()) {
+                            PullToRefreshBox(
+                                isRefreshing = state.refreshing,
+                                onRefresh = { viewModel.load(isRefresh = true) },
+                                modifier = Modifier.fillMaxWidth().weight(1f),
                             ) {
-                                items(state.events, key = { it.id }) { event ->
-                                    EventCard(
-                                        event = event,
-                                        childName = if (currentUser.isAdmin && state.children.size > 1) {
-                                            viewModel.displayNameOf(event.childId)
-                                        } else {
-                                            null
-                                        },
-                                        // "Visto" é informação pro pai. Mostrar pro
-                                        // filho que o pai sabe que ele viu não
-                                        // acrescenta nada e pesa.
-                                        mostrarVisto = currentUser.isAdmin,
-                                        onClick = { onOpenTrombadice(event.id) },
+                                if (state.events.isEmpty()) {
+                                    MessageScreen(
+                                        icon = Icons.Default.SentimentDissatisfied,
+                                        title = stringResource(
+                                            when {
+                                                state.filtrando -> R.string.filtro_nenhum_resultado
+                                                currentUser.isAdmin -> R.string.feed_empty_admin
+                                                else -> R.string.feed_empty
+                                            }
+                                        ),
+                                        message = "",
                                     )
+                                } else {
+                                    LazyColumn(
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                            start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        items(state.events, key = { it.id }) { event ->
+                                            EventCard(
+                                                event = event,
+                                                childName = if (currentUser.isAdmin && state.children.size > 1) {
+                                                    viewModel.displayNameOf(event.childId)
+                                                } else {
+                                                    null
+                                                },
+                                                // "Visto" é informação pro pai. Mostrar pro
+                                                // filho que o pai sabe que ele viu não
+                                                // acrescenta nada e pesa.
+                                                mostrarVisto = currentUser.isAdmin,
+                                                onClick = { onOpenTrombadice(event.id) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

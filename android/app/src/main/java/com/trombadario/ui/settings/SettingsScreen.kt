@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.InsertChart
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,16 +39,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trombadario.AppContainer
+import com.trombadario.BuildConfig
 import com.trombadario.R
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.components.AdaptiveScreen
 import com.trombadario.ui.components.AppTopBar
 import com.trombadario.ui.theme.ThemePreference
+import com.trombadario.update.AppUpdateCoordinator
+import com.trombadario.update.AppUpdateState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,6 +159,16 @@ fun SettingsScreen(
                 )
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                SectionTitle(stringResource(R.string.settings_section_about))
+                Text(
+                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                )
+                UpdateRow()
+
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 ActionRow(
                     icon = Icons.AutoMirrored.Filled.Logout,
                     label = stringResource(R.string.settings_logout),
@@ -185,6 +200,48 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun UpdateRow() {
+    val context = LocalContext.current
+    val state by AppUpdateCoordinator.state.collectAsStateWithLifecycle()
+    val busy = state is AppUpdateState.Checking || state is AppUpdateState.Downloading ||
+        state is AppUpdateState.Installing
+    val ready = state is AppUpdateState.Ready
+    val canCheck = !busy && state !is AppUpdateState.DevBuild && !ready
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = canCheck || ready) {
+                if (ready) AppUpdateCoordinator.install(context) else AppUpdateCoordinator.checkNow(context)
+            }
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(if (ready) R.string.update_action_install else R.string.settings_update_check))
+            Text(
+                text = when (val current = state) {
+                    is AppUpdateState.Idle -> stringResource(R.string.settings_update_auto_hint)
+                    is AppUpdateState.Checking -> stringResource(R.string.settings_update_checking)
+                    is AppUpdateState.UpToDate -> stringResource(R.string.settings_update_up_to_date)
+                    is AppUpdateState.DevBuild -> stringResource(R.string.settings_update_dev_build)
+                    is AppUpdateState.Downloading ->
+                        stringResource(R.string.update_downloading, current.version, (current.progress * 100).toInt())
+                    is AppUpdateState.Ready -> stringResource(R.string.update_ready, current.version)
+                    is AppUpdateState.Installing -> stringResource(R.string.update_installing)
+                    is AppUpdateState.Failed -> current.message
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (state is AppUpdateState.Failed) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
