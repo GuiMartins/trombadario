@@ -114,6 +114,9 @@ data class TrombadiceDto(
     /** Quando o filho viu. Nulo = ainda não viu. Marcado sozinho pelo servidor
      *  na leitura dele - não existe chamada para o app fazer. */
     @SerialName("seen_at") val seenAt: String? = null,
+    /** O desconto de tela que ela gerou: soma do que não foi perdoado. Zero =
+     *  perdoado; nulo = não gerou desconto (ou servidor antigo). */
+    @SerialName("penalty_minutes") val penaltyMinutes: Int? = null,
 )
 
 /**

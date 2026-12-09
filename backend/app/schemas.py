@@ -228,6 +228,9 @@ class TrombadiceOut(BaseModel):
     # O nome do tipo, junto do id: sem ele o app precisaria da lista inteira em
     # mãos só para escrever uma etiqueta, e o filho veria "categoria 3".
     category_name: str | None = None
+    # O desconto de tela que ela gerou (ver `Trombadice.penalty_minutes`), pra
+    # lista mostrar o custo de cada uma sem uma chamada por linha.
+    penalty_minutes: int | None = None
     occurred_at: datetime
     child_id: int
     author_id: int

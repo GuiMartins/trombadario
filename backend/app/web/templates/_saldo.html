@@ -10,36 +10,23 @@
         preencha em <a href="/combinados#tela">Combinados</a>.
       </p>
     {% else %}
-      {# O anel é o dia inteiro: cada arco é o que sobrou de uma fonte, o trilho é
-         o que foi descontado. A ponta redonda avança meia espessura além do arco,
-         por isso cada um desconta as duas pontas e um respiro. #}
+      {# O dia inteiro numa barra: cada trecho é o que sobrou de uma fonte, o
+         cinza é o que já foi descontado. Larguras calculadas aqui, sem JavaScript.
+         Era um anel centralizado, que gastava meia tela pra dizer um número. #}
       {% set total = saldo.game_base + saldo.phone_base + saldo.bonus %}
-      {% set raio, esp = 42, 10 %}
-      {% set volta = 2 * 3.14159265 * raio %}
-      {% set ns = namespace(ini=0) %}
-      <div class="anel">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="trilho" cx="50" cy="50" r="{{ raio }}" fill="none" stroke-width="{{ esp }}"/>
-          <g transform="rotate(-90 50 50)">
-          {% for valor, cls in [(saldo.game_left, 'gg'), (saldo.phone_left, 'gp'), (saldo.bonus_left, 'gb')] %}
-            {% if valor > 0 and total > 0 %}
-            {% set arco = volta * valor / total %}
-            <circle class="{{ cls }}" cx="50" cy="50" r="{{ raio }}" fill="none" stroke-width="{{ esp }}" stroke-linecap="round"
-                    stroke-dasharray="{{ '%.2f' | format([arco - esp - 2, 0.1] | max) }} {{ '%.2f' | format(volta) }}"
-                    stroke-dashoffset="{{ '%.2f' | format(-(ns.ini + esp / 2)) }}"/>
-            {% set ns.ini = ns.ini + arco %}
-            {% endif %}
-          {% endfor %}
-          </g>
-        </svg>
-        <div class="meio">
-          {% if saldo.total_left %}
-          <p class="saldo-total">{{ saldo.total_left | minutos }}</p>
-          <span class="sub">de tela sobrando</span>
-          {% else %}
-          <p class="saldo-total zerado">sem tela</p>
-          {% endif %}
-        </div>
+      <div class="saldo-numero">
+        {% if saldo.total_left %}
+        <p class="saldo-total">{{ saldo.total_left | minutos }}</p>
+        <span class="sub cresce">de tela sobrando</span>
+        {% else %}
+        <p class="saldo-total zerado cresce">sem tela</p>
+        {% endif %}
+        <span class="sub">de {{ total | minutos }}</span>
+      </div>
+      <div class="saldo-barra" aria-hidden="true">
+        {% for valor, cls in [(saldo.game_left, 'gg'), (saldo.phone_left, 'gp'), (saldo.bonus_left, 'gb'), (total - saldo.total_left, 'gv')] %}
+          {% if valor > 0 %}<span class="{{ cls }}" style="flex-grow: {{ valor }}"></span>{% endif %}
+        {% endfor %}
       </div>
       <div class="fontes">
         <div class="fonte"><span class="ponto gg"></span><b>{{ saldo.game_left | minutos }}</b><span class="sub">de {{ saldo.game_base | minutos }} no videogame</span></div>
@@ -47,8 +34,10 @@
         {% if saldo.bonus %}
         <div class="fonte"><span class="ponto gb"></span><b>{{ saldo.bonus_left | minutos }}</b><span class="sub">de {{ saldo.bonus | minutos }} de bônus</span></div>
         {% endif %}
+        {% if saldo.carried_in %}
+        <div class="fonte"><span class="ponto gv"></span><b>−{{ saldo.carried_in | minutos }}</b><span class="sub">veio de ontem</span></div>
+        {% endif %}
       </div>
-      {% if saldo.carried_in %}<p class="sub">Veio de ontem: −{{ saldo.carried_in | minutos }}</p>{% endif %}
       {% if saldo.carried_out %}<p class="sub">Passa pra amanhã: −{{ saldo.carried_out | minutos }}</p>{% endif %}
       {% if saldo.lost %}<p class="sub">Não coube e caiu (limite de dias seguidos): {{ saldo.lost | minutos }}</p>{% endif %}
     {% endif %}
@@ -79,19 +68,21 @@
   {% set metas = progresso.get(filho.id, []) %}
   {% if metas %}
   <p class="titulo pequeno">Próximos prêmios</p>
+  {# Em grade: em lista cheia, cinco prêmios empurravam o resto pra fora da tela. #}
+  <div class="premios">
   {% for p in metas %}
   {% set bloco = p.meta.weeks * 7 %}
   <div class="premio">
     <div class="linha">
-      <span class="cresce">
-        {{ p.meta.name or 'Sem nenhuma besteira' }}:
-        {% if p.meta.minutes %}+{{ p.meta.minutes | minutos }}{% endif %}{% if p.meta.minutes and p.meta.text %} e {% endif %}{{ p.meta.text }}
-      </span>
-      <span class="sub">falta{{ 'm' if p.days_left != 1 else '' }} {{ p.days_left }} dia{{ 's' if p.days_left != 1 else '' }}</span>
+      <b class="cresce">{{ p.days_left }} dia{{ 's' if p.days_left != 1 else '' }}</b>
+      {% set da = ('+' ~ (p.meta.minutes | minutos) if p.meta.minutes else '') ~ (' e ' if p.meta.minutes and p.meta.text else '') ~ p.meta.text %}
+      <span class="etiqueta visto" title="{{ da }}">{{ da }}</span>
     </div>
+    <span class="nome">{{ p.meta.name or 'Sem nenhuma besteira' }}</span>
     <progress max="{{ bloco }}" value="{{ bloco - p.days_left }}"></progress>
   </div>
   {% endfor %}
+  </div>
   {% endif %}
 
   {% set lista = ganhos.get(filho.id, []) %}
