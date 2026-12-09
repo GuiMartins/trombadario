@@ -164,9 +164,9 @@
     <string name="tipos_name">Nome</string>
     <string name="tipos_position">Ordem na lista</string>
     <string name="tipos_position_dica">Menor aparece antes. Em branco, vai pro fim.</string>
-    <string name="tipos_desativado">desativada</string>
-    <string name="tipos_desativar">Desativar</string>
-    <string name="tipos_reativar">Reativar</string>
+    <string name="tipos_desativado">pausada</string>
+    <string name="tipos_desativar">Pausar</string>
+    <string name="tipos_reativar">Retomar</string>
     <string name="tipos_delete_confirm_title">Excluir esta besteira?</string>
     <string name="tipos_load_error">Não consegui carregar os Combinados.</string>
     <string name="tipos_error_empty">O nome não pode ficar vazio</string>
@@ -249,7 +249,7 @@
 
     <!-- Combinados -->
     <string name="combinados_perde_titulo">Se fizer, perde</string>
-    <string name="combinados_perde_intro">Tudo em minutos de tela. 1ª vez em 0 = esta besteira não desconta nada.</string>
+    <string name="combinados_perde_intro">Tudo em minutos de tela. 1ª vez em 0 = esta besteira não desconta nada. Pausar (nas férias, por exemplo) tira da hora de anotar e para o prêmio; ao retomar, o prêmio recomeça a contar.</string>
     <string name="combinados_first_minutes">1ª vez (min)</string>
     <string name="combinados_step_minutes">A mais por repetição (min)</string>
     <string name="combinados_steps">Degraus</string>
@@ -288,7 +288,7 @@
     <string name="combinados_carry_max_days">No máximo quantos dias seguidos sem tela</string>
     <string name="combinados_carry_max_days_dica">O que passar disso cai. 0 = sem limite.</string>
     <string name="combinados_bonus_cap">Teto do bônus no fim de semana (min por dia)</string>
-    <string name="combinados_bonus_cap_dica">O tempo ganho em prêmio vale no fim de semana, até isto por dia. 0 = sem teto.</string>
+    <string name="combinados_bonus_cap_dica">O tempo ganho em prêmio vale no fim de semana, até isto por dia; o que não couber fica pro fim de semana seguinte. 0 = sem teto.</string>
     <string name="combinados_since">Vale a partir de</string>
     <string name="combinados_since_dica">Data no formato 2026-11-18. Em branco = a partir de hoje. Os prêmios contam semanas limpas daqui.</string>
     <string name="combinados_error_minutos">Cada campo de minutos vai de 0 a 1440 (um dia)</string>

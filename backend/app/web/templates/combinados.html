@@ -35,7 +35,8 @@
          value="{{ e.position if e else proxima_posicao }}">
 
   <h2>Se fizer, perde</h2>
-  <p class="sub">Tudo em <strong>minutos de tela</strong>. 1ª vez em 0 = esta besteira não desconta nada.</p>
+  <p class="sub">Tudo em <strong>minutos de tela</strong>. 1ª vez em 0 = esta besteira não desconta nada.
+    <strong>Pausar</strong> (nas férias, por exemplo) tira da hora de anotar e para o prêmio; ao retomar, o prêmio recomeça a contar.</p>
   <div class="grade-campos">
     <div>
       <label for="first_minutes">1ª vez (min)</label>
@@ -112,12 +113,12 @@
         <span class="etiqueta fim">sem recompensa</span>
         {% endif %}
         <span class="etiqueta fim">{{ em_uso.get(t.id, 0) }} anotaç{{ 'ão' if em_uso.get(t.id, 0) == 1 else 'ões' }}</span>
-        {% if not t.is_active %}<span class="etiqueta fim">desativada</span>{% endif %}
+        {% if not t.is_active %}<span class="etiqueta fim">pausada</span>{% endif %}
       </div>
       <div class="acoes">
         <a class="mini secundario" href="/combinados?editar={{ t.id }}#editar">Editar</a>
         <form method="post" action="/tipos/{{ t.id }}/toggle">
-          <button class="mini secundario">{{ 'Reativar' if not t.is_active else 'Desativar' }}</button>
+          <button class="mini secundario">{{ 'Retomar' if not t.is_active else 'Pausar' }}</button>
         </form>
         {# Sem botão de excluir no que está em uso: a exclusão seria recusada de
            qualquer jeito, então oferecer o botão só entregaria um erro. #}

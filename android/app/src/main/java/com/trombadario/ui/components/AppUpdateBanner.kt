@@ -22,7 +22,7 @@ import com.trombadario.R
 import com.trombadario.update.AppUpdateCoordinator
 import com.trombadario.update.AppUpdateState
 
-/** Only the states worth interrupting the Feed for; the rest lives in Configurações > Sobre. */
+/** Only the states worth interrupting Hoje and Anotações for; the rest lives in Configurações > Sobre. */
 @Composable
 fun AppUpdateBanner() {
     val context = LocalContext.current

@@ -229,6 +229,10 @@ class TrombadiceCategory(Base):
     reward_weeks: Mapped[int] = mapped_column(default=0)
     reward_minutes: Mapped[int] = mapped_column(default=0)
     reward_text: Mapped[str] = mapped_column(String(120), default="")
+    # O dia em que o pai retomou o tipo depois de pausar (`is_active`): o prêmio
+    # conta dali. Sem isso, voltar das férias despejaria de uma vez os prêmios
+    # de semanas em que a besteira nem valia. Nulo = nunca foi pausado.
+    active_since: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
 

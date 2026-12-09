@@ -637,9 +637,9 @@ def test_desativar_tipo_tira_ele_do_formulario(
     client.post(f"/tipos/{_tipo(db, 'Escola')}/toggle")
 
     # Some da hora de registrar, mas continua na página de tipos, com o botão
-    # de reativar.
+    # de retomar.
     assert "Escola" not in client.get("/trombadices").text
-    assert "Reativar" in client.get("/tipos").text
+    assert "Retomar" in client.get("/tipos").text
 
 
 def test_tipo_em_uso_nao_e_apagado_pelo_painel(

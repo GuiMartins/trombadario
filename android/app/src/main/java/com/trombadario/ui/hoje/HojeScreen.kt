@@ -73,6 +73,7 @@ import com.trombadario.data.remote.PremioProgressoDto
 import com.trombadario.data.remote.ScreenPenaltyDto
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.components.AdaptiveScreen
+import com.trombadario.ui.components.AppUpdateBanner
 import com.trombadario.ui.components.AppTopBar
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
@@ -108,100 +109,106 @@ fun HojeScreen(
         topBar = { AppTopBar(title = stringResource(R.string.hoje_title), currentUser = currentUser) },
     ) { padding ->
         AdaptiveScreen(modifier = Modifier.padding(padding)) {
-            when {
-                state.loading -> LoadingScreen()
-                state.error != null && state.hoje == null -> MessageScreen(
-                    icon = Icons.Rounded.Timer,
-                    title = stringResource(R.string.hoje_title),
-                    message = stringResource(state.error!!),
-                    actionLabel = stringResource(R.string.action_retry),
-                    onAction = { viewModel.load() },
-                )
-                else -> PullToRefreshBox(
-                    isRefreshing = state.refreshing,
-                    onRefresh = { viewModel.load(isRefresh = true) },
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (currentUser.isAdmin && state.children.size > 1) {
-                            item {
-                                Row(
-                                    Modifier.horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    state.children.forEach { filho ->
-                                        FilterChip(
-                                            selected = filho.id == state.selectedChildId,
-                                            onClick = { viewModel.selectChild(filho.id) },
-                                            label = { Text(filho.displayName) },
-                                        )
+            Column(Modifier.fillMaxSize()) {
+                // O Hoje é onde o app abre: é aqui que a versão nova tem que aparecer.
+                AppUpdateBanner()
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    when {
+                        state.loading -> LoadingScreen()
+                        state.error != null && state.hoje == null -> MessageScreen(
+                            icon = Icons.Rounded.Timer,
+                            title = stringResource(R.string.hoje_title),
+                            message = stringResource(state.error!!),
+                            actionLabel = stringResource(R.string.action_retry),
+                            onAction = { viewModel.load() },
+                        )
+                        else -> PullToRefreshBox(
+                            isRefreshing = state.refreshing,
+                            onRefresh = { viewModel.load(isRefresh = true) },
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                if (currentUser.isAdmin && state.children.size > 1) {
+                                    item {
+                                        Row(
+                                            Modifier.horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            state.children.forEach { filho ->
+                                                FilterChip(
+                                                    selected = filho.id == state.selectedChildId,
+                                                    onClick = { viewModel.selectChild(filho.id) },
+                                                    label = { Text(filho.displayName) },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                        }
-                        val hoje = state.hoje
-                        if (hoje == null) {
-                            item { Text(stringResource(R.string.hoje_sem_filho)) }
-                        } else {
-                            item { Saldo(hoje) }
-                            item {
-                                Titulo(
-                                    if (hoje.penalties.isEmpty()) R.string.hoje_sem_desconto else R.string.hoje_descontos,
-                                    valor = hoje.penalties.filter { it.forgivenAt == null }.sumOf { it.minutes }
-                                        .takeIf { it > 0 }?.let { "−" + formatMinutos(it) },
-                                )
-                            }
-                            if (hoje.penalties.isNotEmpty()) {
-                                item {
-                                    DescontosCard(
-                                        descontos = hoje.penalties,
-                                        isAdmin = currentUser.isAdmin,
-                                        onToggleForgiven = viewModel::toggleForgiven,
-                                        onEdit = viewModel::startEdit,
-                                        onDelete = viewModel::askDelete,
-                                    )
-                                }
-                            }
-                        }
-                        val premios = state.premios
-                        if (premios != null && premios.progress.isNotEmpty()) {
-                            item { Titulo(R.string.hoje_proximos_premios) }
-                            // Dois por linha: em lista cheia, cinco prêmios já
-                            // empurravam os ganhos pra fora da tela.
-                            items(premios.progress.chunked(2), key = { par -> "meta-" + par.joinToString("-") { it.origin } }) { par ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    par.forEach { PremioTile(it, Modifier.weight(1f)) }
-                                    if (par.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-                        // O que falta entregar vem primeiro e sempre aparece; o
-                        // resto do histórico fica recolhido nos últimos três.
-                        val ganhos = premios?.earned.orEmpty()
-                            .sortedByDescending { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
-                        val pendentes = ganhos.count { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
-                        val visiveis = if (verTodosGanhos) ganhos else ganhos.take(maxOf(pendentes, GANHOS_RECOLHIDOS))
-                        if (ganhos.isNotEmpty()) {
-                            item { Titulo(R.string.hoje_premios_ganhos) }
-                            items(visiveis, key = { "ganho-${it.id}" }) { ganho ->
-                                GanhoCard(
-                                    ganho = ganho,
-                                    isAdmin = currentUser.isAdmin,
-                                    onToggleDelivered = { viewModel.toggleDelivered(ganho) },
-                                    onToggleCanceled = { viewModel.toggleCanceled(ganho) },
-                                )
-                            }
-                            if (ganhos.size > visiveis.size || verTodosGanhos) {
-                                item {
-                                    TextButton(onClick = { verTodosGanhos = !verTodosGanhos }) {
-                                        Text(
-                                            if (verTodosGanhos) stringResource(R.string.hoje_ver_menos)
-                                            else stringResource(R.string.hoje_ver_todos, ganhos.size),
+                                val hoje = state.hoje
+                                if (hoje == null) {
+                                    item { Text(stringResource(R.string.hoje_sem_filho)) }
+                                } else {
+                                    item { Saldo(hoje) }
+                                    item {
+                                        Titulo(
+                                            if (hoje.penalties.isEmpty()) R.string.hoje_sem_desconto else R.string.hoje_descontos,
+                                            valor = hoje.penalties.filter { it.forgivenAt == null }.sumOf { it.minutes }
+                                                .takeIf { it > 0 }?.let { "−" + formatMinutos(it) },
                                         )
+                                    }
+                                    if (hoje.penalties.isNotEmpty()) {
+                                        item {
+                                            DescontosCard(
+                                                descontos = hoje.penalties,
+                                                isAdmin = currentUser.isAdmin,
+                                                onToggleForgiven = viewModel::toggleForgiven,
+                                                onEdit = viewModel::startEdit,
+                                                onDelete = viewModel::askDelete,
+                                            )
+                                        }
+                                    }
+                                }
+                                val premios = state.premios
+                                if (premios != null && premios.progress.isNotEmpty()) {
+                                    item { Titulo(R.string.hoje_proximos_premios) }
+                                    // Dois por linha: em lista cheia, cinco prêmios já
+                                    // empurravam os ganhos pra fora da tela.
+                                    items(premios.progress.chunked(2), key = { par -> "meta-" + par.joinToString("-") { it.origin } }) { par ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            par.forEach { PremioTile(it, Modifier.weight(1f)) }
+                                            if (par.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                                // O que falta entregar vem primeiro e sempre aparece; o
+                                // resto do histórico fica recolhido nos últimos três.
+                                val ganhos = premios?.earned.orEmpty()
+                                    .sortedByDescending { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
+                                val pendentes = ganhos.count { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
+                                val visiveis = if (verTodosGanhos) ganhos else ganhos.take(maxOf(pendentes, GANHOS_RECOLHIDOS))
+                                if (ganhos.isNotEmpty()) {
+                                    item { Titulo(R.string.hoje_premios_ganhos) }
+                                    items(visiveis, key = { "ganho-${it.id}" }) { ganho ->
+                                        GanhoCard(
+                                            ganho = ganho,
+                                            isAdmin = currentUser.isAdmin,
+                                            onToggleDelivered = { viewModel.toggleDelivered(ganho) },
+                                            onToggleCanceled = { viewModel.toggleCanceled(ganho) },
+                                        )
+                                    }
+                                    if (ganhos.size > visiveis.size || verTodosGanhos) {
+                                        item {
+                                            TextButton(onClick = { verTodosGanhos = !verTodosGanhos }) {
+                                                Text(
+                                                    if (verTodosGanhos) stringResource(R.string.hoje_ver_menos)
+                                                    else stringResource(R.string.hoje_ver_todos, ganhos.size),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

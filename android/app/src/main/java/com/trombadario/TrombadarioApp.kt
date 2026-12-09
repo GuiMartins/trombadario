@@ -7,7 +7,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.trombadario.notifications.NovidadesWorker
-import com.trombadario.update.AppUpdateCoordinator
 import java.util.concurrent.TimeUnit
 
 class TrombadarioApp : Application() {
@@ -19,7 +18,6 @@ class TrombadarioApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         scheduleNovidades()
-        AppUpdateCoordinator.checkOnAppStart(this)
     }
 
     /**
