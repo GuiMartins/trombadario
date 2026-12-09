@@ -2,6 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import or_, select
+from sqlalchemy.orm import selectinload
 
 from app.castigos import apagar_castigos_sem_causa
 from app.deps import AdminUser, CurrentUser, DbSession
@@ -101,7 +102,11 @@ def list_trombadices(
     ate: date | None = None,
     q: str | None = None,
 ) -> list[Trombadice]:
-    query = select(Trombadice).order_by(Trombadice.occurred_at.desc(), Trombadice.id.desc())
+    query = (
+        select(Trombadice)
+        .options(selectinload(Trombadice.penalties), selectinload(Trombadice.category))
+        .order_by(Trombadice.occurred_at.desc(), Trombadice.id.desc())
+    )
     query = _filtros(db, _escopo(query, current_user, child_id), category_id, de, ate, q)
     achadas = list(db.scalars(query))
     # O feed do filho está aberto na frente dele: isto é o "visto".

@@ -65,23 +65,23 @@ PARES = [
     ("--ink", "--card-2", TEXTO, "botão secundário, filtro, item do menu sob o mouse"),
     ("--ink-soft", "--bg", TEXTO, "texto secundário sobre o fundo"),
     ("--ink-soft", "--card", TEXTO, "sub do cartão, dia vazio do calendário, placeholder"),
-    ("--ink-soft", "--card-2", TEXTO, "legenda dentro da fonte de tela do Hoje"),
+    ("--ink-soft", "--card-2", TEXTO, "legenda da fonte de tela e nome do prêmio no Hoje"),
     ("--brand", "--bg", TEXTO, "link, total de descontos"),
     ("--brand", "--card", TEXTO, "link e total dentro do cartão"),
     ("--on-brand", "--brand", TEXTO, "letra dentro do botão cheio"),
     ("--on-brand-soft", "--brand-soft", TEXTO, "item ativo do menu, filtro ligado, etiqueta de desconto"),
     ("--teal", "--card", TEXTO, "número de prêmio no relatório"),
-    ("--on-teal-soft", "--teal-soft", TEXTO, "etiqueta de visto"),
+    ("--on-teal-soft", "--teal-soft", TEXTO, "etiqueta de visto, o que o prêmio dá no Hoje"),
     ("--on-amber-soft", "--amber-soft", TEXTO, "aviso, etiqueta de festa e de a entregar"),
     ("--danger", "--bg", TEXTO, "mensagem de erro"),
     ("--danger", "--card", TEXTO, "botão Excluir, 'sem tela' no Hoje"),
     # Bordas que delimitam componente: 3:1.
     ("--outline", "--card", GRANDE, "borda de campo de formulário"),
-    # Os arcos do anel e os pontos das fontes são forma, não texto: 3:1 contra o
-    # cartão pra cada fonte se distinguir do trilho vazio.
-    ("--indigo", "--card", GRANDE, "arco do videogame no anel"),
-    ("--teal", "--card-2", GRANDE, "arco do celular, barra de prêmio"),
-    ("--amber", "--card", GRANDE, "arco do bônus"),
+    # Os trechos da barra do saldo e os pontos das fontes são forma, não texto:
+    # 3:1 contra o cartão pra cada fonte se distinguir do trecho descontado.
+    ("--indigo", "--card", GRANDE, "trecho do videogame na barra do saldo"),
+    ("--teal", "--card-2", GRANDE, "trecho do celular, barra de prêmio"),
+    ("--amber", "--card", GRANDE, "trecho do bônus"),
 ]
 
 

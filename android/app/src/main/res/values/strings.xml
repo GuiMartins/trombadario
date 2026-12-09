@@ -45,6 +45,9 @@
     <string name="feed_new">Nova anotação</string>
     <string name="feed_filter_all">Todos</string>
     <string name="feed_error">Não consegui carregar as anotações</string>
+    <string name="feed_dia_hoje">Hoje</string>
+    <string name="feed_dia_ontem">Ontem</string>
+    <string name="feed_perdoado">perdoado</string>
 
     <!-- Detalhe / formulário -->
     <string name="trombadice_detail_title">Anotação</string>
@@ -144,7 +147,6 @@
     <string name="categoria_qualquer">Qualquer tipo</string>
 
     <!-- Formulário de anotação -->
-    <string name="tipo_trombadice">Trombadice</string>
     <string name="trombadice_form_category_label">Que tipo de trombadice foi</string>
     <string name="trombadice_form_sem_tipos">Nenhum tipo cadastrado. Crie os tipos em Configurações › Tipos de trombadice antes de registrar.</string>
     <string name="trombadice_form_error_no_category">Escolha o tipo da trombadice — é ele que diz o que aconteceu</string>
@@ -307,11 +309,7 @@
     <string name="hoje_title">Hoje</string>
     <string name="hoje_sobrou">de tela sobrando</string>
     <string name="hoje_sem_tela">sem tela</string>
-    <string name="hoje_de_no_videogame">de %1$s no videogame</string>
-    <string name="hoje_de_no_celular">de %1$s no celular</string>
-    <string name="hoje_de_de_bonus">de %1$s de bônus</string>
     <string name="hoje_mais_acoes">Mais ações</string>
-    <string name="hoje_veio_de_ontem">Veio de ontem: −%1$s</string>
     <string name="hoje_passa_pra_amanha">Passa pra amanhã: −%1$s</string>
     <string name="hoje_caiu">Não coube e caiu: %1$s</string>
     <string name="hoje_nao_configurado">O tempo de tela ainda não foi preenchido em Configurações → Combinados. Sem ele não dá pra calcular o saldo.</string>
@@ -339,10 +337,18 @@
     <string name="hoje_premio_anulado">anulado</string>
     <string name="hoje_entregue">Entregue</string>
     <string name="hoje_anular">Anular</string>
-    <string name="hoje_desfazer">Desfazer</string>
-    <plurals name="hoje_faltam_dias">
-        <item quantity="one">falta %d dia</item>
-        <item quantity="other">faltam %d dias</item>
+    <string name="hoje_desfazer_entrega">Desfazer entrega</string>
+    <string name="hoje_desfazer_anular">Desfazer anulação</string>
+    <string name="hoje_de_total">de %1$s</string>
+    <string name="hoje_fonte_videogame">videogame</string>
+    <string name="hoje_fonte_celular">celular</string>
+    <string name="hoje_fonte_bonus">bônus</string>
+    <string name="hoje_fonte_ontem">veio de ontem</string>
+    <string name="hoje_ver_todos">Ver todos (%1$d)</string>
+    <string name="hoje_ver_menos">Ver menos</string>
+    <plurals name="hoje_dias_curto">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
     </plurals>
     <string name="report_minutos_descontados">de tela descontados</string>
     <string name="report_premios">prêmios ganhos</string>

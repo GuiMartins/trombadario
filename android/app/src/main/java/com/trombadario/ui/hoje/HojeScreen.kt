@@ -1,36 +1,27 @@
 package com.trombadario.ui.hoje
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Redeem
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.trombadario.ui.components.IconBadge
 import com.trombadario.ui.theme.extraColors
 import androidx.compose.foundation.horizontalScroll
@@ -68,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -96,9 +86,10 @@ import java.time.format.DateTimeFormatter
  * Castigo quando o castigo virou minutos de tela.
  *
  * O filho vê o dia dele, sem botão nenhum. O pai escolhe o filho, perdoa,
- * corrige e exclui - as mesmas três ações do painel (`/descontos`). Os
- * castigos antigos, em dias, ficam a um toque pra ele.
+ * corrige e exclui - as mesmas três ações do painel (`/descontos`).
  */
+private const val GANHOS_RECOLHIDOS = 3
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HojeScreen(
@@ -111,6 +102,7 @@ fun HojeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    var verTodosGanhos by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = { AppTopBar(title = stringResource(R.string.hoje_title), currentUser = currentUser) },
@@ -133,7 +125,7 @@ fun HojeScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (currentUser.isAdmin && state.children.size > 1) {
                             item {
@@ -178,18 +170,40 @@ fun HojeScreen(
                         val premios = state.premios
                         if (premios != null && premios.progress.isNotEmpty()) {
                             item { Titulo(R.string.hoje_proximos_premios) }
-                            items(premios.progress, key = { "meta-${it.origin}" }) { ProgressoCard(it) }
+                            // Dois por linha: em lista cheia, cinco prêmios já
+                            // empurravam os ganhos pra fora da tela.
+                            items(premios.progress.chunked(2), key = { par -> "meta-" + par.joinToString("-") { it.origin } }) { par ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    par.forEach { PremioTile(it, Modifier.weight(1f)) }
+                                    if (par.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
                         }
+                        // O que falta entregar vem primeiro e sempre aparece; o
+                        // resto do histórico fica recolhido nos últimos três.
                         val ganhos = premios?.earned.orEmpty()
+                            .sortedByDescending { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
+                        val pendentes = ganhos.count { it.text.isNotBlank() && it.deliveredAt == null && it.canceledAt == null }
+                        val visiveis = if (verTodosGanhos) ganhos else ganhos.take(maxOf(pendentes, GANHOS_RECOLHIDOS))
                         if (ganhos.isNotEmpty()) {
                             item { Titulo(R.string.hoje_premios_ganhos) }
-                            items(ganhos, key = { "ganho-${it.id}" }) { ganho ->
+                            items(visiveis, key = { "ganho-${it.id}" }) { ganho ->
                                 GanhoCard(
                                     ganho = ganho,
                                     isAdmin = currentUser.isAdmin,
                                     onToggleDelivered = { viewModel.toggleDelivered(ganho) },
                                     onToggleCanceled = { viewModel.toggleCanceled(ganho) },
                                 )
+                            }
+                            if (ganhos.size > visiveis.size || verTodosGanhos) {
+                                item {
+                                    TextButton(onClick = { verTodosGanhos = !verTodosGanhos }) {
+                                        Text(
+                                            if (verTodosGanhos) stringResource(R.string.hoje_ver_menos)
+                                            else stringResource(R.string.hoje_ver_todos, ganhos.size),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -259,9 +273,10 @@ fun HojeScreen(
 }
 
 /**
- * O dia inteiro de tela como um anel: cada cor é o que sobrou de uma fonte
- * (videogame, celular, bônus) e o trilho vazio é o que foi descontado. O número
- * do meio é a única coisa grande da tela. Igual pros dois papéis.
+ * O dia inteiro de tela numa barra só: cada cor é o que sobrou de uma fonte
+ * (videogame, celular, bônus) e o trecho cinza é o que já foi descontado. O
+ * número grande é a única coisa grande da tela; embaixo, uma coluna por fonte.
+ * Era um anel centralizado, que ocupava meia tela pra dizer um número.
  */
 @Composable
 private fun Saldo(hoje: HojeDto) {
@@ -272,74 +287,57 @@ private fun Saldo(hoje: HojeDto) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!hoje.configured) {
-                Text(
-                    stringResource(R.string.hoje_nao_configurado),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
+                Text(stringResource(R.string.hoje_nao_configurado), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
             val extra = MaterialTheme.extraColors
             val scheme = MaterialTheme.colorScheme
-            Box(contentAlignment = Alignment.Center) {
-                SaldoRing(
-                    partes = listOf(
-                        hoje.gameLeft to extra.videogame,
-                        hoje.phoneLeft to extra.conquista,
-                        hoje.bonusLeft to scheme.tertiary,
-                    ),
-                    total = hoje.gameBase + hoje.phoneBase + hoje.bonus,
-                    modifier = Modifier.size(184.dp),
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (hoje.totalLeft > 0) {
-                        Text(formatMinutos(hoje.totalLeft), style = MaterialTheme.typography.displayMedium)
-                        Text(
-                            stringResource(R.string.hoje_sobrou),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Text(
-                            stringResource(R.string.hoje_sem_tela),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = scheme.error,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Fonte(
-                    icon = Icons.Rounded.SportsEsports,
-                    cor = extra.videogame,
-                    sobrou = hoje.gameLeft,
-                    de = stringResource(R.string.hoje_de_no_videogame, formatMinutos(hoje.gameBase)),
-                    modifier = Modifier.weight(1f),
-                )
-                Fonte(
-                    icon = Icons.Rounded.Smartphone,
-                    cor = extra.conquista,
-                    sobrou = hoje.phoneLeft,
-                    de = stringResource(R.string.hoje_de_no_celular, formatMinutos(hoje.phoneBase)),
-                    modifier = Modifier.weight(1f),
-                )
-                if (hoje.bonus > 0) {
-                    Fonte(
-                        icon = Icons.Rounded.Bolt,
-                        cor = scheme.tertiary,
-                        sobrou = hoje.bonusLeft,
-                        de = stringResource(R.string.hoje_de_de_bonus, formatMinutos(hoje.bonus)),
+            val total = hoje.gameBase + hoje.phoneBase + hoje.bonus
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hoje.totalLeft > 0) {
+                    Text(formatMinutos(hoje.totalLeft), style = MaterialTheme.typography.displaySmall)
+                    Text(
+                        stringResource(R.string.hoje_sobrou),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp).weight(1f),
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.hoje_sem_tela),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = scheme.error,
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Text(
+                    stringResource(R.string.hoje_de_total, formatMinutos(total)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
             }
-            if (hoje.carriedIn > 0) {
-                Linha(stringResource(R.string.hoje_veio_de_ontem, formatMinutos(hoje.carriedIn)))
+            SaldoBarra(
+                partes = listOf(
+                    hoje.gameLeft to extra.videogame,
+                    hoje.phoneLeft to extra.conquista,
+                    hoje.bonusLeft to scheme.tertiary,
+                    (total - hoje.totalLeft) to scheme.surfaceContainerHighest,
+                ),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Fonte(formatMinutos(hoje.gameLeft), stringResource(R.string.hoje_fonte_videogame), extra.onVideogameContainer, Modifier.weight(1f))
+                Fonte(formatMinutos(hoje.phoneLeft), stringResource(R.string.hoje_fonte_celular), extra.onConquistaContainer, Modifier.weight(1f))
+                if (hoje.bonus > 0) {
+                    Fonte(formatMinutos(hoje.bonusLeft), stringResource(R.string.hoje_fonte_bonus), scheme.onTertiaryContainer, Modifier.weight(1f))
+                }
+                if (hoje.carriedIn > 0) {
+                    Fonte("−" + formatMinutos(hoje.carriedIn), stringResource(R.string.hoje_fonte_ontem), scheme.primary, Modifier.weight(1f))
+                }
             }
             if (hoje.carriedOut > 0) {
                 Linha(stringResource(R.string.hoje_passa_pra_amanha, formatMinutos(hoje.carriedOut)))
@@ -351,70 +349,38 @@ private fun Saldo(hoje: HojeDto) {
     }
 }
 
-/**
- * Os arcos são desenhados com ponta redonda, que avança meia espessura além do
- * ângulo pedido; por isso cada arco desconta as duas pontas e um respiro, senão
- * as cores encostariam uma na outra. Enche uma vez ao abrir - com "remover
- * animações" ligado no sistema, o Android zera a duração sozinho.
- */
+/** Trechos proporcionais aos minutos, com um respiro entre eles. Trecho zerado
+ *  não entra: um peso 0 quebraria o `weight`. */
 @Composable
-private fun SaldoRing(partes: List<Pair<Int, Color>>, total: Int, modifier: Modifier = Modifier) {
-    val trilho = MaterialTheme.colorScheme.surfaceContainerHighest
-    var aberto by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { aberto = true }
-    val enchido by animateFloatAsState(
-        targetValue = if (aberto) 1f else 0f,
-        animationSpec = tween(durationMillis = 300),
-        label = "saldo",
-    )
-    Canvas(modifier) {
-        val espessura = 14.dp.toPx()
-        val raio = (size.minDimension - espessura) / 2
-        val topLeft = Offset(center.x - raio, center.y - raio)
-        val arco = Size(raio * 2, raio * 2)
-        drawCircle(trilho, radius = raio, style = Stroke(espessura))
-        if (total <= 0) return@Canvas
-        val ponta = Math.toDegrees((espessura / 2 / raio).toDouble()).toFloat()
-        val respiro = 3f
-        var inicio = -90f
-        partes.forEach { (minutos, cor) ->
-            if (minutos <= 0) return@forEach
-            val varrido = 360f * minutos / total * enchido
-            val visivel = (varrido - 2 * ponta - respiro).coerceAtLeast(0.1f)
-            drawArc(
-                color = cor,
-                startAngle = inicio + ponta + respiro / 2,
-                sweepAngle = visivel,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arco,
-                style = Stroke(espessura, cap = StrokeCap.Round),
-            )
-            inicio += varrido
+private fun SaldoBarra(partes: List<Pair<Int, Color>>) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(14.dp)
+            .clip(CircleShape),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        val visiveis = partes.filter { it.first > 0 }
+        if (visiveis.isEmpty()) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest))
+        }
+        visiveis.forEach { (minutos, cor) ->
+            Box(Modifier.weight(minutos.toFloat()).fillMaxHeight().background(cor))
         }
     }
 }
 
-/** Uma fonte de tela embaixo do anel: o que sobrou dela, e de quanto. */
+/** Uma fonte de tela embaixo da barra: o número na cor dela e o nome. */
 @Composable
-private fun Fonte(icon: ImageVector, cor: Color, sobrou: Int, de: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
-        Column {
-            Text(formatMinutos(sobrou), style = MaterialTheme.typography.titleSmall)
-            Text(
-                de,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
-        }
+private fun Fonte(valor: String, nome: String, cor: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = cor, maxLines = 1)
+        Text(
+            nome,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }
 
@@ -444,42 +410,50 @@ private fun oQueGanha(minutos: Int, texto: String): String = listOfNotNull(
     texto.trim().takeIf { it.isNotEmpty() },
 ).joinToString(" e ")
 
+/** Um prêmio a caminho, em meia largura: quantos dias faltam (grande), o que
+ *  dá, de quê, e a barra do bloco. Dois por linha. */
 @Composable
-private fun ProgressoCard(p: PremioProgressoDto) {
+private fun PremioTile(p: PremioProgressoDto, modifier: Modifier = Modifier) {
     val bloco = (p.weeks * 7).coerceAtLeast(1)
     val extra = MaterialTheme.extraColors
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                IconBadge(Icons.Rounded.EmojiEvents, extra.conquistaContainer, extra.onConquistaContainer)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = p.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = oQueGanha(p.minutes, p.text),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = pluralStringResource(R.plurals.hoje_faltam_dias, p.daysLeft, p.daysLeft),
+                    text = pluralStringResource(R.plurals.hoje_dias_curto, p.daysLeft, p.daysLeft),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                Text(
+                    text = oQueGanha(p.minutes, p.text),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = extra.onConquistaContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .widthIn(max = 80.dp)
+                        .background(extra.conquistaContainer, MaterialTheme.shapes.extraSmall)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Text(
+                text = p.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             LinearProgressIndicator(
                 progress = { ((bloco - p.daysLeft).toFloat() / bloco).coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp),
+                    .height(6.dp),
                 color = extra.conquista,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                trackColor = extra.conquistaContainer,
                 strokeCap = StrokeCap.Round,
                 gapSize = 0.dp,
                 drawStopIndicator = {},
@@ -488,6 +462,8 @@ private fun ProgressoCard(p: PremioProgressoDto) {
     }
 }
 
+/** Um prêmio ganho, numa linha: o que deu, de quê e quando. O pai entrega o
+ *  que não é tela num toque; anular e desfazer ficam no menu. */
 @Composable
 private fun GanhoCard(
     ganho: EarnedRewardDto,
@@ -500,54 +476,56 @@ private fun GanhoCard(
     val scheme = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (aEntregar) scheme.tertiaryContainer else scheme.surface,
+        ),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (anulado) {
-                    IconBadge(Icons.Rounded.Redeem, scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
-                } else {
-                    IconBadge(Icons.Rounded.Redeem, scheme.tertiaryContainer, scheme.onTertiaryContainer)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = oQueGanha(ganho.minutes, ganho.text),
-                        style = MaterialTheme.typography.titleSmall,
-                        textDecoration = if (anulado) TextDecoration.LineThrough else null,
-                    )
-                    Text(
-                        text = listOfNotNull(
-                            ganho.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
-                            formatarDia(ganho.reachedOn),
-                            stringResource(R.string.hoje_premio_entregue).takeIf { ganho.deliveredAt != null },
-                            stringResource(R.string.hoje_premio_a_entregar).takeIf { aEntregar },
-                            stringResource(R.string.hoje_premio_anulado).takeIf { anulado },
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = if (isAdmin) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = oQueGanha(ganho.minutes, ganho.text),
+                    style = MaterialTheme.typography.titleSmall,
+                    textDecoration = if (anulado) TextDecoration.LineThrough else null,
+                    color = if (aEntregar) scheme.onTertiaryContainer else scheme.onSurface,
+                )
+                Text(
+                    text = listOfNotNull(
+                        ganho.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
+                        formatarDia(ganho.reachedOn),
+                        stringResource(R.string.hoje_premio_entregue).takeIf { ganho.deliveredAt != null },
+                        stringResource(R.string.hoje_premio_a_entregar).takeIf { aEntregar },
+                        stringResource(R.string.hoje_premio_anulado).takeIf { anulado },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (aEntregar) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
+                )
             }
             if (isAdmin) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    TextButton(onClick = onToggleCanceled) {
-                        Text(stringResource(if (anulado) R.string.hoje_desfazer else R.string.hoje_anular))
+                if (aEntregar) {
+                    TextButton(onClick = onToggleDelivered) { Text(stringResource(R.string.hoje_entregue)) }
+                }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.hoje_mais_acoes))
                     }
-                    if (ganho.text.isNotBlank() && !anulado) {
-                        if (ganho.deliveredAt == null) {
-                            FilledTonalButton(onClick = onToggleDelivered) {
-                                Text(stringResource(R.string.hoje_entregue))
-                            }
-                        } else {
-                            TextButton(onClick = onToggleDelivered) {
-                                Text(stringResource(R.string.hoje_desfazer))
-                            }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (ganho.deliveredAt != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.hoje_desfazer_entrega)) },
+                                onClick = { menu = false; onToggleDelivered() },
+                            )
                         }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (anulado) R.string.hoje_desfazer_anular else R.string.hoje_anular)) },
+                            onClick = { menu = false; onToggleCanceled() },
+                        )
                     }
                 }
             }
@@ -566,8 +544,6 @@ private fun Linha(texto: String) {
         texto,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp),
-        textAlign = TextAlign.Center,
     )
 }
 
@@ -612,7 +588,7 @@ private fun DescontoLinha(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = if (isAdmin) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = if (isAdmin) 4.dp else 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

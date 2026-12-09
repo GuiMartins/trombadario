@@ -499,3 +499,32 @@ def test_apagar_a_anotacao_apaga_o_castigo_antigo_dela(
     client.delete(f"/api/trombadices/{trombadice['id']}", headers=as_admin(client))
 
     assert db.query(Punishment).count() == 0
+
+
+def test_a_lista_de_anotacoes_diz_quanto_cada_uma_custou(
+    client: TestClient, admin: User, child: User
+) -> None:
+    # A lista mostra o custo na própria linha, sem uma chamada por anotação.
+    com_escada = cria_tipo(client)
+    sem_escada = cria_tipo(client, "Birra", first_minutes=0)
+    primeira = anota(client, child.id, com_escada)
+    segunda = anota(client, child.id, com_escada)
+    gratis = anota(client, child.id, sem_escada)
+    desconto_da_primeira = next(
+        d for d in descontos(client, child.id) if d["trombadice_id"] == primeira["id"]
+    )
+    client.patch(
+        f"/api/screen-penalties/{desconto_da_primeira['id']}",
+        headers=as_admin(client),
+        json={"forgiven": True},
+    )
+
+    lista = {
+        t["id"]: t["penalty_minutes"]
+        for t in client.get("/api/trombadices", headers=as_admin(client)).json()
+    }
+
+    assert segunda["penalty_minutes"] == 120
+    assert lista[segunda["id"]] == 120
+    assert lista[primeira["id"]] == 0  # perdoado
+    assert lista[gratis["id"]] is None  # não gerou desconto

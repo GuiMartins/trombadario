@@ -7,6 +7,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import selectinload
 
 from app.castigos import (
     apagar_castigos_sem_causa,
@@ -115,6 +116,30 @@ def _local_input(moment: datetime) -> str:
 templates.env.filters["hora_local"] = _local_input
 templates.env.filters["minutos"] = fmt_minutos
 templates.env.filters["data_curta"] = fmt_data
+
+_DIAS_DA_SEMANA = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
+
+
+def _por_dia(trombadices: list[Trombadice]) -> list[dict]:
+    """As anotações agrupadas por dia local, na ordem em que vieram, com o rótulo
+    (Hoje, Ontem, "sáb, 05/12") e quanto o dia custou de tela."""
+    hoje = hoje_local()
+    grupos: dict[date, list[Trombadice]] = {}
+    for t in trombadices:
+        grupos.setdefault(data_local(t.occurred_at), []).append(t)
+    saida = []
+    for dia, do_dia in grupos.items():
+        if dia == hoje:
+            rotulo = "Hoje"
+        elif dia == hoje - timedelta(days=1):
+            rotulo = "Ontem"
+        else:
+            rotulo = f"{_DIAS_DA_SEMANA[dia.weekday()]}, {dia:%d/%m}"
+            if dia.year != hoje.year:
+                rotulo += f"/{dia.year}"
+        custo = sum(t.penalty_minutes or 0 for t in do_dia)
+        saida.append({"rotulo": rotulo, "custo": custo, "itens": do_dia})
+    return saida
 
 
 def _parse_local(value: str) -> datetime:
@@ -300,6 +325,7 @@ def dashboard(request: Request, db: DbSession, user: AdminWeb):
     recentes = list(
         db.scalars(
             select(Trombadice)
+            .options(selectinload(Trombadice.penalties))
             .where(Trombadice.kind == Kind.TROMBADICE)
             .order_by(Trombadice.occurred_at.desc())
             .limit(10)
@@ -309,7 +335,8 @@ def dashboard(request: Request, db: DbSession, user: AdminWeb):
         request,
         "index.html",
         user=user,
-        recentes=recentes,
+        recentes=_por_dia(recentes),
+        children_by_id={c.id: c for c in filhos},
         saldos=[(f, saldo_do_dia(db, f.id, hoje)) for f in filhos],
         progresso=progresso,
         ganhos=ganhos,
@@ -499,7 +526,7 @@ def trombadices_page(
         request,
         "trombadices.html",
         user=user,
-        trombadices=list(db.scalars(query)),
+        dias=_por_dia(list(db.scalars(query.options(selectinload(Trombadice.penalties))))),
         children=children,
         children_by_id={c.id: c for c in children},
         selected_child=child_id,
