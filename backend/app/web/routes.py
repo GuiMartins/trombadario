@@ -10,17 +10,28 @@ from sqlalchemy import func, or_, select
 
 from app.castigos import (
     apagar_castigos_sem_causa,
-    criar_castigo_automatico,
-    dias_de_castigo,
     proximo_inicio,
     sem_sobreposicao,
 )
+from app.combinados import (
+    como_funciona,
+    escada,
+    fmt_data,
+    fmt_minutos,
+    fmt_semanas,
+    premios_gerais_validos,
+    rotulo_da_vez,
+    tem_premio,
+)
 from app.deps import DbSession
+from app.desconto import criar_desconto_automatico, custo, saldo_do_dia
 from app.models import (
     CONQUISTA_PADRAO,
     ROTULO_DA_CONQUISTA,
     Assunto,
     ConquistaCategory,
+    EarnedReward,
+    GeneralReward,
     Kind,
     Pedido,
     Periodicity,
@@ -28,6 +39,8 @@ from app.models import (
     RequestKind,
     RequestStatus,
     Role,
+    ScreenPenalty,
+    ScreenRules,
     SplashMessage,
     Task,
     TaskCompletion,
@@ -44,6 +57,7 @@ from app.periodo import (
     mes_seguinte,
     semanas_do_mes,
 )
+from app.premios import registrar_premios
 from app.routers.reports import report
 from app.routers.tasks import estado_da_tarefa
 from app.security import create_access_token, hash_password, verify_password
@@ -176,6 +190,8 @@ def _local_input(moment: datetime) -> str:
 # Para os formulários de edição preencherem o campo de data sem cada rota ter
 # que formatar tudo de novo antes de renderizar.
 templates.env.filters["hora_local"] = _local_input
+templates.env.filters["minutos"] = fmt_minutos
+templates.env.filters["data_curta"] = fmt_data
 
 
 def _parse_local(value: str) -> datetime:
@@ -340,20 +356,140 @@ def logout():
 
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, db: DbSession, user: AdminWeb):
+    """Hoje: o saldo de tela de cada filho e os descontos do dia, pela mesma
+    conta da API (`saldo_do_dia`)."""
     now = datetime.now(UTC)
     punishments = list(db.scalars(select(Punishment).order_by(Punishment.starts_at.desc())))
     recentes = list(
         db.scalars(select(Trombadice).order_by(Trombadice.occurred_at.desc()).limit(10))
     )
+    filhos = _children(db)
+    hoje = hoje_local()
+    # Grava os prêmios atingidos antes do saldo: o bônus do fim de semana sai
+    # deles. Mesma ordem da API (`/api/hoje`).
+    progresso = {f.id: registrar_premios(db, f.id, hoje) for f in filhos}
+    ganhos = {
+        f.id: list(
+            db.scalars(
+                select(EarnedReward)
+                .where(EarnedReward.child_id == f.id)
+                .order_by(EarnedReward.reached_on.desc(), EarnedReward.id.desc())
+                .limit(30)
+            )
+        )
+        for f in filhos
+    }
     return _render(
         request,
         "index.html",
         user=user,
+        saldos=[(f, saldo_do_dia(db, f.id, hoje)) for f in filhos],
+        progresso=progresso,
+        ganhos=ganhos,
+        hoje=hoje,
+        # Castigo em dias ainda valendo, de antes dos Combinados. Some sozinho
+        # quando o último acabar.
         ativos=[p for p in punishments if p.is_active_at(now)],
         recentes=recentes,
-        children={c.id: c for c in _children(db)},
-        total_tarefas=len(list(db.scalars(select(Task).where(Task.is_active)))),
+        children={c.id: c for c in filhos},
     )
+
+
+# --------------------------------------------------------------------------
+# Descontos de tela
+# --------------------------------------------------------------------------
+
+
+@router.get("/descontos", response_class=HTMLResponse)
+def descontos_page(
+    request: Request,
+    db: DbSession,
+    user: AdminWeb,
+    child_id: int | None = None,
+    editar: int | None = None,
+):
+    query = select(ScreenPenalty).order_by(ScreenPenalty.day.desc(), ScreenPenalty.id.desc())
+    if child_id:
+        query = query.where(ScreenPenalty.child_id == child_id)
+    filhos = _children(db)
+    return _render(
+        request,
+        "descontos.html",
+        user=user,
+        descontos=list(db.scalars(query.limit(200))),
+        children={c.id: c for c in filhos},
+        filhos=filhos,
+        selected_child=child_id,
+        editando=editar,
+        tem_castigo_antigo=db.scalar(select(Punishment.id).limit(1)) is not None,
+    )
+
+
+def _voltar(form: dict[str, str], padrao: str = "/descontos") -> str:
+    """Pra onde voltar depois de mexer num desconto ou prêmio: a página de onde
+    veio (Hoje ou Descontos), nunca um endereço de fora."""
+    destino = form.get("voltar", "")
+    return destino if destino.startswith("/") and not destino.startswith("//") else padrao
+
+
+@router.post("/descontos/{penalty_id}/perdoar")
+async def desconto_perdoar(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Perdoar e desfazer o perdão no mesmo botão: um toque errado não pode
+    perdoar pra sempre."""
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    if desconto is not None:
+        desconto.forgiven_at = None if desconto.forgiven_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form))
+
+
+@router.post("/descontos/{penalty_id}/editar")
+async def desconto_editar(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    minutos = _numero(form.get("minutes", ""), 0)
+    if desconto is not None and 1 <= minutos <= 1440:
+        desconto.minutes = minutos
+        try:
+            desconto.day = date.fromisoformat(form.get("day", ""))
+        except ValueError:
+            pass
+        db.commit()
+    return _redirect(_voltar(form))
+
+
+@router.post("/premios/{reward_id}/entregar")
+async def premio_entregar(reward_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Entregue e desfazer no mesmo botão, como Perdoar."""
+    form = await _form(request)
+    premio = db.get(EarnedReward, reward_id)
+    if premio is not None:
+        premio.delivered_at = None if premio.delivered_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form, padrao="/"))
+
+
+@router.post("/premios/{reward_id}/anular")
+async def premio_anular(reward_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Anular (e desfazer) o prêmio que não devia ter saído. Não apaga: apagado,
+    a próxima leitura o gravaria de novo (ver `models.EarnedReward`)."""
+    form = await _form(request)
+    premio = db.get(EarnedReward, reward_id)
+    if premio is not None:
+        premio.canceled_at = None if premio.canceled_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form, padrao="/"))
+
+
+@router.post("/descontos/{penalty_id}/delete")
+async def desconto_delete(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    if desconto is not None:
+        db.delete(desconto)
+        db.commit()
+    return _redirect(_voltar(form))
 
 
 # --------------------------------------------------------------------------
@@ -436,7 +572,7 @@ def trombadices_page(
     if editando is not None and editando.category is not None and editando.category not in ativos:
         do_formulario = [*ativos, editando.category]
     # O custo de cada tipo entra no rótulo da <option>: sem JavaScript nenhum, o
-    # pai lê "Mentira - 3 dias" na hora de escolher em vez de descobrir depois.
+    # pai lê "Mentir - perde 2h" na hora de escolher em vez de descobrir depois.
     filho_do_formulario = _filho_do_formulario(children, editando, child_id)
     url = _construtor_de_url(
         "/trombadices",
@@ -500,13 +636,13 @@ def _filho_do_formulario(
 def _custo_dos_tipos(
     db: DbSession, tipos: list[TrombadiceCategory], child_id: int | None
 ) -> dict[int, tuple[int, int]]:
-    """Quanto cada tipo custaria hoje para este filho: `{tipo_id: (dias, nível)}`.
+    """Quanto cada tipo custaria hoje para este filho: `{tipo_id: (minutos, vez)}`.
 
     Fica vazio sem filho escolhido - e o template então não promete nada."""
     if child_id is None:
         return {}
     dia = hoje_local()
-    return {t.id: dias_de_castigo(db, child_id, t, dia) for t in tipos}
+    return {t.id: custo(db, child_id, t, dia) for t in tipos}
 
 
 @router.get("/trombadices/tipos-select", response_class=HTMLResponse)
@@ -637,11 +773,11 @@ def trombadice_create(
         author_id=user.id,
     )
     db.add(trombadice)
-    # `flush` antes do castigo: ele guarda o id da anotação que o gerou, e a
+    # `flush` antes do desconto: ele guarda o id da anotação que o gerou, e a
     # anotação só tem id depois de ir ao banco. As duas coisas num commit só -
-    # anotação registrada sem o castigo dela seria metade do que o pai pediu.
+    # anotação registrada sem o desconto dela seria metade do que o pai pediu.
     db.flush()
-    criar_castigo_automatico(db, trombadice, user)
+    criar_desconto_automatico(db, trombadice, user)
     db.commit()
     return _redirect("/trombadices")
 
@@ -717,48 +853,71 @@ def _em_uso(db: DbSession) -> dict[int, int]:
     return dict(linhas.all())
 
 
-@router.get("/tipos", response_class=HTMLResponse)
-def tipos_page(
+@router.get("/tipos")
+def tipos_page(user: AdminWeb, editar: int | None = None, erro: str | None = None):
+    """A página de tipos virou a de Combinados; o endereço antigo continua
+    levando pra lá, com o que vinha na query."""
+    query = urlencode({k: v for k, v in {"editar": editar, "erro": erro}.items() if v})
+    return _redirect(f"/combinados{'?' + query if query else ''}")
+
+
+@router.get("/combinados", response_class=HTMLResponse)
+def combinados_page(
     request: Request,
     db: DbSession,
     user: AdminWeb,
     editar: int | None = None,
     erro: str | None = None,
+    editar_premio: int | None = None,
 ):
     tipos = _tipos_de_trombadice(db, incluir_inativos=True)
+    filhos = _children(db)
     return _render(
         request,
-        "tipos.html",
+        "combinados.html",
         user=user,
         tipos=tipos,
+        escada_do_tipo={t.id: escada(t) for t in tipos},
         em_uso=_em_uso(db),
         editando=db.get(TrombadiceCategory, editar) if editar else None,
         erro=erro,
         proxima_posicao=max((t.position for t in tipos), default=-1) + 1,
+        filhos=filhos,
+        regras_do_filho={f.id: db.get(ScreenRules, f.id) for f in filhos},
+        premios=list(db.scalars(select(GeneralReward).order_by(GeneralReward.position))),
+        premio_editando=db.get(GeneralReward, editar_premio) if editar_premio else None,
+        fmt_minutos=fmt_minutos,
+        fmt_semanas=fmt_semanas,
     )
 
 
-def _config_de_castigo(
-    punishment_days: str, escalation_days: str, max_days: str, atual: TrombadiceCategory | None
-) -> dict[str, int] | None:
-    """Os três números do tipo, lidos do formulário. `None` = o pai se
-    contradisse (teto abaixo da base) e a página tem que dizer isso.
+def _numero(texto: str, antes: int) -> int:
+    """Texto que não é número mantém o valor que já estava: o navegador não sabe
+    recusar isso sozinho, e apagar o campo por causa de um dedo torto seria pior
+    que ignorar."""
+    return int(texto) if texto.strip().isdigit() else antes
 
-    Mesmo idioma de `position`: texto que não é número mantém o valor que já
-    estava, porque o navegador não sabe recusar isso sozinho e apagar o campo
-    por causa de um dedo torto seria pior que ignorar."""
-    def numero(texto: str, antes: int) -> int:
-        return int(texto) if texto.isdigit() else antes
 
-    base = numero(punishment_days, atual.punishment_days if atual else 0)
-    teto = numero(max_days, atual.max_days if atual else 0)
-    if teto > 0 and teto < base:
-        return None
-    return {
-        "punishment_days": base,
-        "escalation_days": numero(escalation_days, atual.escalation_days if atual else 0),
-        "max_days": teto,
+def _config_combinados(form: dict[str, str], atual: TrombadiceCategory | None) -> dict | None:
+    """A escada e o prêmio do tipo, lidos do formulário. `None` = o pai se
+    contradisse (teto abaixo da 1ª vez) e a página tem que dizer isso."""
+
+    def campo(nome: str, padrao: int) -> int:
+        return _numero(form.get(nome, ""), getattr(atual, nome) if atual else padrao)
+
+    config = {
+        "first_minutes": campo("first_minutes", 0),
+        "step_minutes": campo("step_minutes", 0),
+        "steps": max(1, min(campo("steps", 3), 10)),
+        "cap_minutes": campo("cap_minutes", 0),
+        "reset_days": campo("reset_days", 7),
+        "reward_weeks": campo("reward_weeks", 0),
+        "reward_minutes": campo("reward_minutes", 0),
+        "reward_text": form.get("reward_text", atual.reward_text if atual else "").strip()[:120],
     }
+    if config["cap_minutes"] and config["cap_minutes"] < config["first_minutes"]:
+        return None
+    return config
 
 
 def _nome_em_uso(db: DbSession, nome: str, ignorando: int | None = None) -> bool:
@@ -768,70 +927,58 @@ def _nome_em_uso(db: DbSession, nome: str, ignorando: int | None = None) -> bool
     return db.scalar(query) is not None
 
 
+async def _form(request: Request) -> dict[str, str]:
+    return {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+
+
 @router.post("/tipos")
-def tipo_create(
-    db: DbSession,
-    user: AdminWeb,
-    name: Annotated[str, Form()],
-    position: Annotated[str, Form()] = "",
-    punishment_days: Annotated[str, Form()] = "",
-    escalation_days: Annotated[str, Form()] = "",
-    max_days: Annotated[str, Form()] = "",
-):
-    nome = name.strip()
+async def tipo_create(request: Request, db: DbSession, user: AdminWeb):
+    form = await _form(request)
+    nome = form.get("name", "").strip()
     if not nome:
-        return _redirect("/tipos")
+        return _redirect("/combinados")
     if _nome_em_uso(db, nome):
         # Dois "Mentira" na lista partiriam o relatório ao meio sem ninguém
         # perceber - as anotações ficariam divididas entre os dois.
-        return _redirect("/tipos?erro=nome-repetido")
-    config = _config_de_castigo(punishment_days, escalation_days, max_days, None)
+        return _redirect("/combinados?erro=nome-repetido")
+    config = _config_combinados(form, None)
     if config is None:
-        return _redirect("/tipos?erro=teto-menor")
+        return _redirect("/combinados?erro=teto-menor")
     ultima = db.scalar(select(func.max(TrombadiceCategory.position)))
+    posicao = form.get("position", "")
     db.add(
         TrombadiceCategory(
             name=nome,
-            position=int(position) if position.isdigit() else (0 if ultima is None else ultima + 1),
+            position=int(posicao) if posicao.isdigit() else (0 if ultima is None else ultima + 1),
             **config,
         )
     )
     db.commit()
-    return _redirect("/tipos")
+    return _redirect("/combinados")
 
 
 @router.post("/tipos/{category_id}/editar")
-def tipo_edit(
-    category_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    name: Annotated[str, Form()],
-    position: Annotated[str, Form()] = "",
-    punishment_days: Annotated[str, Form()] = "",
-    escalation_days: Annotated[str, Form()] = "",
-    max_days: Annotated[str, Form()] = "",
-):
+async def tipo_edit(category_id: int, request: Request, db: DbSession, user: AdminWeb):
     tipo = db.get(TrombadiceCategory, category_id)
-    if tipo is None:
-        return _redirect("/tipos")
-    nome = name.strip()
-    if not nome:
-        return _redirect("/tipos")
+    form = await _form(request)
+    nome = form.get("name", "").strip()
+    if tipo is None or not nome:
+        return _redirect("/combinados")
     if _nome_em_uso(db, nome, ignorando=category_id):
-        return _redirect(f"/tipos?editar={category_id}&erro=nome-repetido")
-    config = _config_de_castigo(punishment_days, escalation_days, max_days, tipo)
+        return _redirect(f"/combinados?editar={category_id}&erro=nome-repetido")
+    config = _config_combinados(form, tipo)
     if config is None:
-        return _redirect(f"/tipos?editar={category_id}&erro=teto-menor")
+        return _redirect(f"/combinados?editar={category_id}&erro=teto-menor")
     # Renomear vale para o que já está gravado junto: o registro aponta a linha,
     # não uma cópia do nome, então corrigir "Mentria" conserta o histórico
     # inteiro de uma vez.
     tipo.name = nome
-    if position.isdigit():
-        tipo.position = int(position)
+    if (posicao := form.get("position", "")).isdigit():
+        tipo.position = int(posicao)
     for campo, valor in config.items():
         setattr(tipo, campo, valor)
     db.commit()
-    return _redirect("/tipos")
+    return _redirect("/combinados")
 
 
 @router.post("/tipos/{category_id}/toggle")
@@ -842,7 +989,7 @@ def tipo_toggle(category_id: int, db: DbSession, user: AdminWeb):
     if (tipo := db.get(TrombadiceCategory, category_id)) is not None:
         tipo.is_active = not tipo.is_active
         db.commit()
-    return _redirect("/tipos")
+    return _redirect("/combinados")
 
 
 @router.post("/tipos/{category_id}/delete")
@@ -852,12 +999,123 @@ def tipo_delete(category_id: int, db: DbSession, user: AdminWeb):
     no passado existe o desativar."""
     tipo = db.get(TrombadiceCategory, category_id)
     if tipo is None:
-        return _redirect("/tipos")
+        return _redirect("/combinados")
     if _em_uso(db).get(category_id):
-        return _redirect("/tipos?erro=em-uso")
+        return _redirect("/combinados?erro=em-uso")
     db.delete(tipo)
     db.commit()
-    return _redirect("/tipos")
+    return _redirect("/combinados")
+
+
+@router.post("/combinados/tela/{child_id}")
+async def regras_de_tela_save(child_id: int, request: Request, db: DbSession, user: AdminWeb):
+    if _filho_valido(db, str(child_id)) is None:
+        return _redirect("/combinados")
+    form = await _form(request)
+    regras = db.get(ScreenRules, child_id)
+    if regras is None:
+        regras = ScreenRules(child_id=child_id)
+        db.add(regras)
+
+    def campo(nome: str, teto: int) -> int:
+        return min(_numero(form.get(nome, ""), getattr(regras, nome) or 0), teto)
+
+    regras.phone_minutes = campo("phone_minutes", 1440)
+    regras.game_minutes = campo("game_minutes", 1440)
+    regras.deduct_order = "phone" if form.get("deduct_order") == "phone" else "game"
+    # Checkbox desmarcado não vem no formulário: ausência é "não".
+    regras.carry_over = form.get("carry_over") == "1"
+    regras.carry_max_days = campo("carry_max_days", 30)
+    regras.weekend_bonus_cap = campo("weekend_bonus_cap", 1440)
+    try:
+        # Em branco = a partir de hoje (ver `put_screen_rules`).
+        regras.since = date.fromisoformat(form["since"]) if form.get("since") else hoje_local()
+    except ValueError:
+        pass
+    db.commit()
+    return _redirect("/combinados#tela")
+
+
+def _premio_do_form(form: dict[str, str], atual: GeneralReward | None) -> dict | None:
+    semanas = _numero(form.get("weeks", ""), atual.weeks if atual else 0)
+    minutos = _numero(form.get("minutes", ""), atual.minutes if atual else 0)
+    texto = form.get("text", "").strip()[:120]
+    # Sem semanas, ou sem nada a ganhar, não é prêmio: seria uma linha vazia na
+    # folha impressa.
+    if not 1 <= semanas <= 52 or (minutos <= 0 and not texto):
+        return None
+    return {"weeks": semanas, "minutes": min(minutos, 1440), "text": texto}
+
+
+@router.post("/combinados/premios")
+async def premio_create(request: Request, db: DbSession, user: AdminWeb):
+    dados = _premio_do_form(await _form(request), None)
+    if dados is None:
+        return _redirect("/combinados?erro=premio-vazio#premios")
+    ultima = db.scalar(select(func.max(GeneralReward.position)))
+    db.add(GeneralReward(position=0 if ultima is None else ultima + 1, **dados))
+    db.commit()
+    return _redirect("/combinados#premios")
+
+
+@router.post("/combinados/premios/{reward_id}/editar")
+async def premio_edit(reward_id: int, request: Request, db: DbSession, user: AdminWeb):
+    premio = db.get(GeneralReward, reward_id)
+    if premio is None:
+        return _redirect("/combinados#premios")
+    dados = _premio_do_form(await _form(request), premio)
+    if dados is None:
+        return _redirect(f"/combinados?editar_premio={reward_id}&erro=premio-vazio#premios")
+    for campo, valor in dados.items():
+        setattr(premio, campo, valor)
+    db.commit()
+    return _redirect("/combinados#premios")
+
+
+@router.post("/combinados/premios/{reward_id}/delete")
+def premio_delete(reward_id: int, db: DbSession, user: AdminWeb):
+    if (premio := db.get(GeneralReward, reward_id)) is not None:
+        db.delete(premio)
+        db.commit()
+    return _redirect("/combinados#premios")
+
+
+@router.get("/combinados/folha", response_class=HTMLResponse)
+def combinados_folha(
+    request: Request, db: DbSession, user: AdminWeb, child_id: int | None = None
+):
+    """A folha A4 dos Combinados, pronta para imprimir: a mesma tabela "Se
+    fizer, perde / Se não fizer, ganha" que a casa já tinha na parede, agora
+    montada do que está cadastrado - assim o papel e o app nunca discordam."""
+    filhos = _children(db)
+    filho = next((f for f in filhos if f.id == child_id), filhos[0] if filhos else None)
+    regras = db.get(ScreenRules, filho.id) if filho else None
+    tipos = [t for t in _tipos_de_trombadice(db) if t.first_minutes > 0 or tem_premio(t)]
+    escadas = {t.id: escada(t) for t in tipos}
+    colunas = max((len(e) for e in escadas.values()), default=1) or 1
+    return _render(
+        request,
+        "combinados_folha.html",
+        user=user,
+        filho=filho,
+        filhos=filhos,
+        regras=regras,
+        tipos=tipos,
+        escadas=escadas,
+        colunas=colunas,
+        rotulos=[rotulo_da_vez(i, colunas) for i in range(colunas)],
+        premios=premios_gerais_validos(
+            list(db.scalars(select(GeneralReward).order_by(GeneralReward.position)))
+        ),
+        frases=como_funciona(tipos, regras),
+        # Os nomes das linhas de assinatura são os da folha que a casa já tinha:
+        # quem assina é quem educa, e nem todo mundo que educa tem conta aqui.
+        assinaturas=([filho.display_name] if filho else []) + ["Pai", "Mãe"],
+        tem_premio=tem_premio,
+        fmt_minutos=fmt_minutos,
+        fmt_semanas=fmt_semanas,
+        fmt_data=fmt_data,
+    )
 
 
 # --------------------------------------------------------------------------

@@ -14,7 +14,16 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.deps import AdminUser, DbSession
-from app.models import ROTULO_DA_CONQUISTA, Kind, Punishment, Role, Task, Trombadice, User
+from app.models import (
+    ROTULO_DA_CONQUISTA,
+    Kind,
+    Punishment,
+    Role,
+    ScreenPenalty,
+    Task,
+    Trombadice,
+    User,
+)
 from app.periodo import data_local, hoje_local, intervalo, mes_de, semana_de
 from app.schemas import Contagem, Report
 
@@ -90,7 +99,13 @@ def report(
     castigos_query = select(Punishment).where(
         Punishment.ends_at >= inicio, Punishment.starts_at < fim
     )
+    # Descontos perdoados não entram: o número responde "quanto ele perdeu de
+    # tela", e o perdoado não foi perdido.
+    descontos_query = select(ScreenPenalty).where(
+        ScreenPenalty.day >= de, ScreenPenalty.day <= ate, ScreenPenalty.forgiven_at.is_(None)
+    )
     if child_id is not None:
+        descontos_query = descontos_query.where(ScreenPenalty.child_id == child_id)
         query = query.where(Trombadice.child_id == child_id)
         conquistas_query = conquistas_query.where(Trombadice.child_id == child_id)
         castigos_query = castigos_query.where(Punishment.child_id == child_id)
@@ -98,6 +113,7 @@ def report(
     trombadices = list(db.scalars(query))
     conquistas = list(db.scalars(conquistas_query))
     castigos = list(db.scalars(castigos_query))
+    descontos = list(db.scalars(descontos_query))
 
     dias = [de + timedelta(days=n) for n in range((ate - de).days + 1)]
     datas = [data_local(t.occurred_at) for t in trombadices]
@@ -145,6 +161,8 @@ def report(
         ),
         castigos_no_periodo=len(castigos),
         dias_de_castigo=_dias_de_castigo(castigos, inicio, fim),
+        descontos_no_periodo=len(descontos),
+        minutos_descontados=sum(d.minutes for d in descontos),
         maior_sequencia_limpa=_maior_sequencia_limpa(dias, por_dia),
         nao_vistas=sum(1 for t in trombadices if t.seen_at is None),
         conquistas=len(conquistas),

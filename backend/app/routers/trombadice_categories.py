@@ -9,8 +9,9 @@ filtro, é lixo na tela.
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from app.castigos import dias_de_castigo
+from app.combinados import escada
 from app.deps import AdminUser, CurrentUser, DbSession
+from app.desconto import custo
 from app.models import Role, Trombadice, TrombadiceCategory
 from app.periodo import hoje_local
 from app.schemas import (
@@ -42,20 +43,20 @@ def _em_uso(db: DbSession) -> dict[int, int]:
 def _saida(
     categoria: TrombadiceCategory, usos: int, previsao: tuple[int, int] | None = None
 ) -> TrombadiceCategoryOut:
-    extra: dict[str, int | None] = {"em_uso": usos}
+    extra: dict[str, object] = {"em_uso": usos, "ladder": escada(categoria)}
     if previsao is not None:
-        extra["previsao_dias"], extra["previsao_nivel"] = previsao
+        extra["previsao_minutos"], extra["previsao_vez"] = previsao
     return TrombadiceCategoryOut.model_validate(categoria).model_copy(update=extra)
 
 
-def _teto_coerente(base: int, teto: int) -> None:
-    """Teto abaixo da base daria um castigo menor que o base, que não é o que
-    nenhum dos dois campos quer dizer. Recusa em vez de silenciosamente clampar:
+def _teto_de_minutos_coerente(primeira: int, teto: int) -> None:
+    """Teto abaixo da 1ª vez daria um desconto menor que o da 1ª vez, que não é o
+    que nenhum dos dois campos quer dizer. Recusa em vez de clampar em silêncio:
     o pai digitou dois números que se contradizem e precisa saber disso."""
-    if teto > 0 and teto < base:
+    if teto > 0 and teto < primeira:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="O teto não pode ser menor que os dias base",
+            detail="O teto não pode ser menor que o castigo da 1ª vez",
         )
 
 
@@ -84,7 +85,7 @@ def list_categories(
     """A lista de tipos, opcionalmente já com o que cada um custaria hoje.
 
     `child_id` liga a previsão: é o formulário de anotação perguntando "se eu
-    registrar isto agora, quantos dias de castigo dá". Vem na mesma requisição
+    registrar isto agora, quantos minutos de tela custa". Vem na mesma requisição
     que a tela já faz em vez de numa rota à parte - e só pro pai, porque é ele
     quem registra; pro filho a lista é só os chips de filtro do feed.
     """
@@ -99,7 +100,7 @@ def list_categories(
         _saida(
             c,
             usos.get(c.id, 0),
-            dias_de_castigo(db, child_id, c, dia) if prever else None,
+            custo(db, child_id, c, dia) if prever else None,
         )
         for c in db.scalars(query)
     ]
@@ -117,13 +118,12 @@ def create_category(
         # ter que saber que ele é o décimo.
         ultima = db.scalar(select(func.max(TrombadiceCategory.position)))
         posicao = 0 if ultima is None else ultima + 1
-    _teto_coerente(payload.punishment_days, payload.max_days)
+    _teto_de_minutos_coerente(payload.first_minutes, payload.cap_minutes)
     categoria = TrombadiceCategory(
         name=nome,
         position=posicao,
-        punishment_days=payload.punishment_days,
-        escalation_days=payload.escalation_days,
-        max_days=payload.max_days,
+        **payload.model_dump(exclude={"name", "position", "reward_text"}),
+        reward_text=payload.reward_text.strip(),
     )
     db.add(categoria)
     db.commit()
@@ -143,10 +143,12 @@ def update_category(
     # Confere contra o valor que vai ficar, não só contra o que veio no corpo:
     # baixar o teto sem mexer na base, ou subir a base sem mexer no teto, deixa
     # os dois em contradição sem que nenhum dos campos, sozinho, pareça errado.
-    _teto_coerente(
-        data.get("punishment_days", categoria.punishment_days),
-        data.get("max_days", categoria.max_days),
+    _teto_de_minutos_coerente(
+        data.get("first_minutes", categoria.first_minutes),
+        data.get("cap_minutes", categoria.cap_minutes),
     )
+    if (texto := data.get("reward_text")) is not None:
+        data["reward_text"] = texto.strip()
     for campo, valor in data.items():
         setattr(categoria, campo, valor)
     db.commit()

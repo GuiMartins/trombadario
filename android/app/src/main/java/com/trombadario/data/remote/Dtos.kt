@@ -29,6 +29,10 @@ data class UnseenCountsDto(
     // O único que vale pros dois papéis: assunto é a única coisa que os dois
     // cadastram, e em cada lado a conta é "o que o outro trouxe e eu não vi".
     @SerialName("assuntos_novos") val assuntosNovos: Int = 0,
+    // Desconto de tela de hoje que o filho ainda não viu.
+    @SerialName("descontos_novos") val descontosNovos: Int = 0,
+    // Prêmio atingido que o filho ainda não viu.
+    @SerialName("premios_novos") val premiosNovos: Int = 0,
 )
 
 @Serializable
@@ -185,27 +189,31 @@ data class TrombadiceCategoryDto(
     @SerialName("is_active") val isActive: Boolean = true,
     @SerialName("em_uso") val emUso: Int = 0,
     /**
-     * Quanto este tipo custa de castigo. O pai decide uma vez, aqui, em vez de
-     * decidir de novo a cada anotação.
-     *
-     * **Zero é o desligado nos três**, e não nulo: em `punishmentDays` quer
-     * dizer "este tipo não gera castigo", em `maxDays` quer dizer "sem teto".
-     * Nulo obrigaria o update a distinguir "não mexe" de "apaga" - a dor que
-     * fez `birthDate` virar o único campo com `@EncodeDefault(ALWAYS)`.
-     */
-    @SerialName("punishment_days") val punishmentDays: Int = 0,
-    @SerialName("escalation_days") val escalationDays: Int = 0,
-    @SerialName("max_days") val maxDays: Int = 0,
-    /**
      * O que uma anotação deste tipo custaria agora, pro filho que a tela
-     * perguntou. Só vem quando a listagem passa `childId`; nulo diz "não
-     * perguntei", não "custa zero".
+     * perguntou: minutos de tela e que vez seria. Só vem quando a listagem
+     * passa `childId`; nulo diz "não perguntei", não "custa zero".
      *
-     * Quem calcula é o servidor: traduzir recorrência em dias é conta de data,
-     * e neste app data nenhuma é decidida pelo aparelho.
+     * Quem calcula é o servidor: contar a vez é conta de data, e neste app data
+     * nenhuma é decidida pelo aparelho.
      */
-    @SerialName("previsao_dias") val previsaoDias: Int? = null,
-    @SerialName("previsao_nivel") val previsaoNivel: Int? = null,
+    @SerialName("previsao_minutos") val previsaoMinutos: Int? = null,
+    @SerialName("previsao_vez") val previsaoVez: Int? = null,
+    /**
+     * Os Combinados: quanto a besteira custa em minutos de tela e o que se ganha
+     * por ficar sem ela. Zero continua sendo o desligado (`firstMinutes` zero =
+     * não desconta, `capMinutes` zero = sem teto, `rewardWeeks` zero = sem
+     * prêmio).
+     */
+    @SerialName("first_minutes") val firstMinutes: Int = 0,
+    @SerialName("step_minutes") val stepMinutes: Int = 0,
+    val steps: Int = 3,
+    @SerialName("cap_minutes") val capMinutes: Int = 0,
+    @SerialName("reset_days") val resetDays: Int = 7,
+    @SerialName("reward_weeks") val rewardWeeks: Int = 0,
+    @SerialName("reward_minutes") val rewardMinutes: Int = 0,
+    @SerialName("reward_text") val rewardText: String = "",
+    /** A escada já calculada pelo servidor, um número por degrau. */
+    val ladder: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -213,9 +221,14 @@ data class TrombadiceCategoryCreateDto(
     val name: String,
     /** Nulo = vai pro fim da lista. */
     val position: Int? = null,
-    @SerialName("punishment_days") val punishmentDays: Int = 0,
-    @SerialName("escalation_days") val escalationDays: Int = 0,
-    @SerialName("max_days") val maxDays: Int = 0,
+    @SerialName("first_minutes") val firstMinutes: Int = 0,
+    @SerialName("step_minutes") val stepMinutes: Int = 0,
+    val steps: Int = 3,
+    @SerialName("cap_minutes") val capMinutes: Int = 0,
+    @SerialName("reset_days") val resetDays: Int = 7,
+    @SerialName("reward_weeks") val rewardWeeks: Int = 0,
+    @SerialName("reward_minutes") val rewardMinutes: Int = 0,
+    @SerialName("reward_text") val rewardText: String = "",
 )
 
 @Serializable
@@ -225,9 +238,73 @@ data class TrombadiceCategoryUpdateDto(
     @SerialName("is_active") val isActive: Boolean? = null,
     // Nulo é "não mexe", como nos outros campos - e aqui não falta nada, porque
     // quem desliga é o zero e não a ausência.
-    @SerialName("punishment_days") val punishmentDays: Int? = null,
-    @SerialName("escalation_days") val escalationDays: Int? = null,
-    @SerialName("max_days") val maxDays: Int? = null,
+    @SerialName("first_minutes") val firstMinutes: Int? = null,
+    @SerialName("step_minutes") val stepMinutes: Int? = null,
+    val steps: Int? = null,
+    @SerialName("cap_minutes") val capMinutes: Int? = null,
+    @SerialName("reset_days") val resetDays: Int? = null,
+    @SerialName("reward_weeks") val rewardWeeks: Int? = null,
+    @SerialName("reward_minutes") val rewardMinutes: Int? = null,
+    @SerialName("reward_text") val rewardText: String? = null,
+)
+
+/**
+ * A regra de tela de um filho: quanto ele tem por dia e como o desconto anda.
+ * `configured` falso = o pai ainda não preencheu, e os números vêm zerados.
+ */
+@Serializable
+data class ScreenRulesDto(
+    @SerialName("child_id") val childId: Int,
+    val configured: Boolean = true,
+    @SerialName("phone_minutes") val phoneMinutes: Int = 0,
+    @SerialName("game_minutes") val gameMinutes: Int = 0,
+    /** "game" ou "phone": de onde o desconto sai primeiro. */
+    @SerialName("deduct_order") val deductOrder: String = "game",
+    @SerialName("carry_over") val carryOver: Boolean = true,
+    @SerialName("carry_max_days") val carryMaxDays: Int = 0,
+    @SerialName("weekend_bonus_cap") val weekendBonusCap: Int = 0,
+    /** ISO `yyyy-MM-dd`, desde quando os Combinados valem. */
+    val since: String? = null,
+)
+
+/**
+ * O PUT grava a regra inteira. **Nenhum campo tem default de propósito**: a
+ * kotlinx omite valor default do corpo, e um "0 minutos de celular" omitido
+ * chegaria ao servidor como campo faltando (422).
+ */
+@Serializable
+data class ScreenRulesInDto(
+    @SerialName("phone_minutes") val phoneMinutes: Int,
+    @SerialName("game_minutes") val gameMinutes: Int,
+    @SerialName("deduct_order") val deductOrder: String,
+    @SerialName("carry_over") val carryOver: Boolean,
+    @SerialName("carry_max_days") val carryMaxDays: Int,
+    @SerialName("weekend_bonus_cap") val weekendBonusCap: Int,
+    val since: String?,
+)
+
+/** Prêmio por semanas sem **nenhuma** besteira. */
+@Serializable
+data class GeneralRewardDto(
+    val id: Int,
+    val weeks: Int,
+    val minutes: Int = 0,
+    val text: String = "",
+    val position: Int = 0,
+)
+
+@Serializable
+data class GeneralRewardCreateDto(
+    val weeks: Int,
+    val minutes: Int = 0,
+    val text: String = "",
+)
+
+@Serializable
+data class GeneralRewardUpdateDto(
+    val weeks: Int? = null,
+    val minutes: Int? = null,
+    val text: String? = null,
 )
 
 /**
@@ -464,6 +541,8 @@ data class ReportDto(
     @SerialName("dia_mais_pesado") val diaMaisPesado: ContagemDto? = null,
     @SerialName("castigos_no_periodo") val castigosNoPeriodo: Int = 0,
     @SerialName("dias_de_castigo") val diasDeCastigo: Double = 0.0,
+    @SerialName("descontos_no_periodo") val descontosNoPeriodo: Int = 0,
+    @SerialName("minutos_descontados") val minutosDescontados: Int = 0,
     @SerialName("maior_sequencia_limpa") val maiorSequenciaLimpa: Int = 0,
     @SerialName("nao_vistas") val naoVistas: Int = 0,
     val conquistas: Int = 0,
@@ -579,4 +658,92 @@ data class AssuntoUpdateDto(
 data class AssuntoConversaDto(
     val talked: Boolean = true,
     val note: String = "",
+)
+
+/** Um desconto de tela: o que uma besteira custou (ver `ScreenPenalty` no
+ *  servidor). `day` é dia, sem hora, em ISO (`2026-12-09`). */
+@Serializable
+data class ScreenPenaltyDto(
+    val id: Int,
+    @SerialName("child_id") val childId: Int,
+    @SerialName("trombadice_id") val trombadiceId: Int,
+    val minutes: Int,
+    val occurrence: Int = 1,
+    val day: String,
+    @SerialName("forgiven_at") val forgivenAt: String? = null,
+    @SerialName("seen_at") val seenAt: String? = null,
+    val title: String = "",
+)
+
+/** Corrigir e perdoar. Nulo é "não mexe"; `forgiven = false` desfaz o perdão. */
+@Serializable
+data class ScreenPenaltyUpdateDto(
+    val minutes: Int? = null,
+    val day: String? = null,
+    val forgiven: Boolean? = null,
+)
+
+/** O saldo de tela de um filho num dia, já calculado pelo servidor. */
+@Serializable
+data class HojeDto(
+    @SerialName("child_id") val childId: Int,
+    val day: String,
+    val configured: Boolean = false,
+    @SerialName("game_base") val gameBase: Int = 0,
+    @SerialName("phone_base") val phoneBase: Int = 0,
+    val bonus: Int = 0,
+    @SerialName("deducted_today") val deductedToday: Int = 0,
+    @SerialName("carried_in") val carriedIn: Int = 0,
+    @SerialName("carried_out") val carriedOut: Int = 0,
+    val lost: Int = 0,
+    @SerialName("game_left") val gameLeft: Int = 0,
+    @SerialName("phone_left") val phoneLeft: Int = 0,
+    @SerialName("bonus_left") val bonusLeft: Int = 0,
+    @SerialName("total_left") val totalLeft: Int = 0,
+    val penalties: List<ScreenPenaltyDto> = emptyList(),
+)
+
+/** Um prêmio ganho (ver `EarnedReward` no servidor). `name` vazio = o geral. */
+@Serializable
+data class EarnedRewardDto(
+    val id: Int,
+    @SerialName("child_id") val childId: Int,
+    val origin: String = "",
+    val name: String = "",
+    @SerialName("reached_on") val reachedOn: String,
+    val weeks: Int = 1,
+    val minutes: Int = 0,
+    val text: String = "",
+    @SerialName("delivered_at") val deliveredAt: String? = null,
+    @SerialName("canceled_at") val canceledAt: String? = null,
+    @SerialName("seen_at") val seenAt: String? = null,
+    @SerialName("is_general") val isGeneral: Boolean = false,
+)
+
+/** Entregar e anular, com volta. Nulo é "não mexe". */
+@Serializable
+data class EarnedRewardUpdateDto(
+    val delivered: Boolean? = null,
+    val canceled: Boolean? = null,
+)
+
+/** Quanto falta pra um prêmio, já calculado pelo servidor. */
+@Serializable
+data class PremioProgressoDto(
+    val origin: String,
+    val name: String = "",
+    val weeks: Int = 1,
+    val minutes: Int = 0,
+    val text: String = "",
+    @SerialName("clean_since") val cleanSince: String,
+    @SerialName("next_on") val nextOn: String,
+    @SerialName("days_clean") val daysClean: Int = 0,
+    @SerialName("days_left") val daysLeft: Int = 0,
+)
+
+@Serializable
+data class PremiosDto(
+    @SerialName("child_id") val childId: Int,
+    val progress: List<PremioProgressoDto> = emptyList(),
+    val earned: List<EarnedRewardDto> = emptyList(),
 )

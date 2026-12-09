@@ -463,6 +463,12 @@ responder.
 
 ### O tipo de trombadice diz quanto custa de castigo
 
+> **Histórico desde 09/12/2026.** Os Combinados trocaram os dias de castigo por
+> minutos de tela (ver "Desconto de tela", abaixo): `dias_de_castigo` e
+> `criar_castigo_automatico` saíram do código, e as três colunas `*_days`
+> ficaram só no banco, sem API nem tela. O que segue explica os castigos em dias
+> que já estão lá.
+
 Era a conta que o pai mais fazia, e fazia no olho: a segunda mentira da semana
 podia sair com o mesmo um dia da primeira ou com cinco, conforme o dia. A decisão
 saiu do caso a caso e foi pro **tipo**, uma vez — três números em
@@ -680,6 +686,117 @@ etiqueta do tipo no cartão só aparece **quando difere do título** — repetir
 > por isso a cópia para `category_id` e a limpeza da coluna antiga são a mesma
 > migration.
 
+### Combinados: a folha da parede mora aqui
+
+Pedido do usuário (09/12/2026): as regras da casa — "os Combinados", que até
+então viviam num HTML solto (`~/Documents/Combinados da Casa/combinados.html`)
+só pra imprimir — passam a morar no Trombadário, que vira o acompanhador delas.
+Castigo deixa de ser em **dias** e passa a ser **minutos de tela**; ficar sem a
+besteira dá prêmio.
+
+**Onde cada regra mora** (cadastro em `/combinados` no painel e em
+Configurações → Combinados no app, como toda coisa do pai):
+
+- **No tipo** (`TrombadiceCategory`): a escada — `first_minutes` na 1ª vez,
+  `+step_minutes` por repetição até o degrau `steps`, nunca acima de
+  `cap_minutes`, e a contagem zera depois de `reset_days` sem repetir — e o
+  prêmio por `reward_weeks` semanas sem ela (`reward_minutes` e/ou
+  `reward_text`). Zero continua sendo o desligado.
+- **No filho** (`ScreenRules`, uma linha por filho): quanto ele tem por dia
+  (videogame + celular), de onde o desconto sai primeiro, se o que não coube
+  passa pro dia seguinte (e por quantos dias), o teto do bônus no fim de semana
+  e desde quando tudo vale.
+- **Na casa** (`GeneralReward`): prêmio por semanas sem **nenhuma** besteira.
+
+A conta da escada é `app/combinados.py` (`minutos_da_vez`, `escada`), e a API
+manda a escada pronta no `ladder` do tipo: nenhum cliente refaz a conta.
+
+- **A folha impressa sai do painel** (`/combinados/folha`), montada do que está
+  cadastrado, inclusive o "Como funciona" (`como_funciona`: a regra de repetição
+  da maioria vira a frase principal, quem difere vira exceção agrupada). Assim o
+  papel e o app nunca discordam. O app não imprime — impressora é coisa de
+  computador.
+- **A entrada da folha antiga foi um import, não migration**
+  (`python -m app.importar_combinados arquivo.json`, rodado à mão por
+  `docker exec`). Migration que decide as regras de uma casa decidiria pela casa
+  dos outros. Rodar de novo é seguro: atualiza por nome, troca os prêmios gerais
+  e **desativa** (nunca apaga) os tipos que não estão no arquivo — anotação velha
+  continua nomeada pelo tipo dela.
+- **O saldo de tela é calculado, não medido.** Não existe integração com tempo de
+  uso do celular nem do videogame: o Trombadário diz quanto ele **deveria** ter,
+  a partir das regras e do que foi registrado.
+- **Os dias de castigo continuam no banco**: castigo antigo foi dado com eles, e
+  o que já foi dado não se recalcula. Saíram da API e das telas.
+
+### Desconto de tela: a besteira custa minutos, e o saldo é calculado
+
+`models.ScreenPenalty`, `app/desconto.py`. Registrar a anotação grava o desconto
+(`criar_desconto_automatico`), no mesmo commit, pela API e pelo painel —
+exatamente onde antes nascia o castigo em dias, que **não nasce mais**.
+
+- **A vez** (`vez_da_besteira`) caminha as anotações daquele filho e tipo: sobe a
+  cada repetição e volta pra 1 depois de `reset_days` dias limpos no meio (sete
+  dias limpos zeram, seis não). Não conta anotação futura, nem de antes do
+  `since` da regra de tela, nem a própria (`ignorando=`, o mesmo cuidado de
+  antes). Os minutos saem de `minutos_da_vez`.
+- **Os minutos e a vez são gravados**, não recalculados: mudar a escada só vale
+  daqui pra frente. Quem conserta é Corrigir.
+- **O desconto cai no dia em que é registrado** (ou no da besteira, se for
+  futura). Se valesse no dia da besteira, a mentira de ontem anotada hoje não
+  custaria nada — ontem já passou. Mesma lógica do castigo em dias, que começava
+  agora.
+- **Perdoar, corrigir, excluir**: as três de sempre, nos dois lugares. Perdoar é
+  `forgiven_at` (com Desfazer), corrigir mexe em minutos e dia, excluir apaga.
+- **O saldo** (`saldo_do_dia`) é calculado na leitura: base do dia (videogame +
+  celular) menos os descontos do dia e o que veio de ontem, tirando primeiro de
+  onde a regra manda, depois do outro, e do bônus por último. O que não coube
+  passa pro dia seguinte até `carry_max_days` dias seguidos zerados; o resto cai.
+  Por isso a conta caminha desde o primeiro desconto, e não olha só o dia.
+- **O filho só vê o de hoje**, cortado no servidor como o castigo: `/api/hoje`
+  ignora `dia` e `child_id` vindos dele, e `/api/screen-penalties` devolve só os
+  de hoje que valem. Os dois carimbam `seen_at`, como toda leitura do filho.
+  `/api/unseen` conta `descontos_novos` (só de hoje), com canal próprio
+  `desconto_v1`.
+- **`trombadice_id` é CASCADE**, numa tabela nova — sem a armadilha do modo batch.
+  Mas a armadilha passa a valer **pela `trombadices`**: uma migration em modo
+  batch nela apagaria todos os descontos.
+- **Castigo em dias continua lendo e escrevendo pela API** (APK antigo, e o pai
+  pode corrigir/excluir o que já existe), mas sai de vista: a aba Castigo virou
+  **Hoje** no app, e no painel `/` virou Hoje e "Castigos" virou "Descontos". Os
+  castigos antigos ficam a um link dali (só pro pai).
+
+### Prêmios: o progresso é calculado, o prêmio ganho é gravado
+
+`app/premios.py`, `models.EarnedReward`. Cada tipo com prêmio (e cada prêmio
+geral) conta dias limpos desde o `since` da regra de tela; a cada bloco de
+`reward_weeks` semanas sem aquilo, ele ganha.
+
+- **Todo trecho limpo vale, não só o último.** Os blocos que fecharam entre uma
+  besteira e outra contam, mesmo que ninguém tenha aberto o app no dia (ou o
+  servidor estivesse fora — que foi o caso, sete semanas parado).
+- **O progresso é calculado; o prêmio atingido é gravado** na primeira leitura
+  que o vê (`registrar_premios`, chamado por `/api/premios`, `/api/hoje` e o Hoje
+  do painel). É escrita dentro de leitura, como o `visto`, e idempotente pela
+  `UniqueConstraint(child_id, origin, reached_on)`. Gravado com minutos, texto e
+  nome daquele momento: besteira anotada depois com data antiga **não tira de
+  volta** o prêmio, e mudar o prêmio do tipo só vale pro próximo.
+- **Anular, não apagar.** Apagado, a próxima leitura gravaria de novo — a conta
+  continuaria dizendo que foi ganho. `canceled_at` (com Desfazer) tira do bônus e
+  da lista de "a entregar".
+- **Entregue** (`delivered_at`, com Desfazer) é só pro prêmio que não é tela
+  (o iFood): o de minutos entra sozinho no saldo. Os não entregues aparecem
+  sempre pro pai, por mais velhos que sejam.
+- **O bônus de tela vale no 1º fim de semana depois de ganho**
+  (`bonus_do_dia`): até `weekend_bonus_cap` por dia, sábado primeiro, o que não
+  coube no sábado vai pro domingo e o resto se perde. Ganho no domingo vale só o
+  domingo. No saldo ele é o último a ser comido pelo desconto.
+- **`since` em branco vira hoje** (API, painel e import): sem começo, a conta
+  partiria da criação da conta e despejaria meses de prêmio.
+- **`premios_novos` só conta o que já foi gravado**: o poller não grava nada,
+  então o aviso (`premio_v1`, som próprio) sai na passada seguinte a alguém abrir
+  o Hoje. Abrir a lista carimba visto em **todos** os não vistos, não só nos que
+  couberam nela — senão um prêmio velho ficaria "novo" pra sempre.
+
 ### Editar o que já foi cadastrado
 
 Só o pai, e isso não é botão escondido: todo `PATCH` da API exige `AdminUser` e
@@ -891,6 +1008,41 @@ Isso começou como "evitar abstração prematura", mas virou requisito: é o que
 garante que, quando o gate bloqueia, não existe dado no aparelho pra vazar.
 **Não adicionar cache offline sem revisitar a regra de "só em casa" acima.**
 
+### Atualização automática pelo GitHub Releases
+
+Pedido do usuário (09/12/2026), no mesmo desenho do Casshole: o app é side-load,
+nenhuma loja atualiza ele. `update/AppUpdateCoordinator`, chamado do
+`TrombadarioApp.onCreate()` uma vez por cold start, descobre a última release,
+compara com o `BuildConfig.VERSION_NAME` e, se for mais nova, **baixa o APK
+sozinho** em `cacheDir/updates/`. Antes de oferecer, confere o pacote e se o
+`versionCode` é maior. **Instalar é um toque** (aviso no topo do Feed, ou
+Configurações → Sobre), porque instalar update do próprio app mata o processo, e
+fazer isso sem aviso fecharia o app no meio do uso. A instalação é pelo
+`PackageInstaller`, e com `UPDATE_PACKAGES_WITHOUT_USER_ACTION` o Android 12+ não
+pede confirmação depois que o usuário liberou "instalar apps desconhecidos" pro
+Trombadário, uma vez, pelo diálogo do próprio sistema.
+
+- **É a única saída do app pra internet, e não passa pelo gate de casa — de
+  propósito.** O gate protege os dados da família; o GitHub não recebe dado
+  nenhum (pergunta qual é a versão e baixa um APK público), e o cliente HTTP é
+  outro, sem o token e sem o endereço do servidor.
+- **Não usa `api.github.com`.** A API libera 60 requisições por hora **por IP**
+  sem login, e a casa inteira sai por um IP só, junto com todo app que consulta
+  o GitHub — o limite já estava estourado no dia em que isto foi testado. Em vez
+  disso lê o redirect documentado de `github.com/.../releases/latest` (302 para
+  `.../releases/tag/vX.Y.Z`, sem rascunho nem pré-release) e baixa de
+  `.../releases/download/vX.Y.Z/trombadario-vX.Y.Z.apk`, o nome que o
+  `release.yml` dá. Mudar o nome do APK lá quebra a atualização.
+- **Build local não procura nada**: sem tag, a versão é `0.0.0-dev`, que não é
+  SemVer. E o Android recusa APK assinado com outra chave, então build debug
+  nunca "atualiza" pra release (a tela explica e manda desinstalar). O caminho
+  completo de instalação só se prova com uma release assinada instalada — a
+  keystore só existe no CI. O resto (descobrir, baixar, validar, aviso, diálogo
+  do sistema) foi testado no emulador com um debug carimbado de versão antiga
+  (`./gradlew assembleDebug -PversionName=0.0.1`).
+- **A primeira versão com isto tem que ser instalada na mão** nos celulares; dali
+  em diante elas chegam sozinhas.
+
 ### Screenshot bloqueado
 
 `window.setFlags(FLAG_SECURE, FLAG_SECURE)` no `onCreate` da `MainActivity`
@@ -943,19 +1095,19 @@ construção deixava o feed desatualizado depois de cadastrar, editar ou excluir
 
 ### Nav bar cheia; o que não coube mora em Configurações
 
-Anotações · Tarefas · Castigo · Pedidos · Ajustes, iguais pros dois papéis — o
+Anotações · Tarefas · Hoje · Pedidos · Ajustes, iguais pros dois papéis — o
 que muda é o conteúdo, não a estrutura. **Cinco é o teto do `NavigationBar` do
 Material3**, e já é apertado num celular estreito, então tudo o que veio depois
-entra como item dentro de Configurações: Contas, Frases, **Tipos de trombadice**,
-Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
+entra como item dentro de Configurações: Contas, Frases, **Combinados** (os
+tipos de trombadice com o que custam e premiam), Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
 alcançam).
 
-A tela de **Castigo do filho** existe pra responder uma coisa só, e responde
-grande: ícone, "Você está de castigo" e até quando — ou "Você não está de
-castigo". `is_active` vem calculado do servidor; o relógio do celular não decide
-isso. Ela lê `/current` e só isso — sem histórico e sem fila, pelo motivo que
-está em "O filho só vê o castigo que está valendo". A lista do pai é que tem os
-três blocos: valendo agora, na fila e histórico.
+A aba **Hoje** responde uma coisa só, e responde grande: quanto de tela sobrou
+hoje, e de onde (videogame, celular, bônus, o que veio de ontem). Embaixo, os
+descontos do dia. O número vem pronto de `/api/hoje` — o app não soma nada. O
+filho vê sem botão nenhum; o pai escolhe o filho, perdoa, corrige e exclui, e
+alcança dali a antiga tela de Castigo (`PunishmentScreen`, agora fora da nav
+bar), que continua com valendo agora, fila e histórico dos castigos em dias.
 
 ### i18n: só português
 
@@ -1076,6 +1228,14 @@ caminho só-JVM que valha a pena fingir.
 `assembleRelease` assinado e minificado (R8) → `softprops/action-gh-release`
 publica `trombadario-vX.Y.Z.apk`.
 
+**A versão do APK vem da tag**: o workflow passa `-PversionName=X.Y.Z` pro
+Gradle, e o `versionCode` sai dela (`major×10000 + minor×100 + patch`, a mesma
+conta do Casshole). Antes eram números escritos no `build.gradle.kts` e
+"sincronizados" num commit depois de cada release — o APK publicado dizia ser a
+versão anterior, o que tornaria a atualização automática impossível (ela compara
+a versão instalada com a tag). Esses commits de sincronização não existem mais.
+Build local sai `0.0.0-dev`.
+
 ### Keystore
 
 `trombadario-release.jks` (PKCS12, alias `trombadario-release`, validade até
@@ -1098,14 +1258,54 @@ e as de Retrofit/Tink.
 
 ## Deploy (ZimaOS)
 
-- Vive em `/DATA/AppData/trombadario/`, subido com `docker compose up -d`.
-  **Nunca `docker run` manual** — o CasaOS marca como "Legacy App".
-- Toda sessão de compose por SSH precisa de `export DOCKER_CONFIG=/tmp/dockercfg`
-  antes: `HOME=/DATA` não é legível e a descoberta de plugins do Docker CLI
-  morre com "unknown command: docker compose".
-- `sudo` no servidor pede senha — não contar com ele.
-- **Porta 8090** no host. Servidor em `192.168.31.172` (DHCP — por isso a URL
-  é configurável no app em vez de compilada no APK).
+Servidor em `192.168.31.172` (DHCP — por isso a URL é configurável no app em vez
+de compilada no APK), **porta 8090** no host. SSH com o usuário **`zimaos`**;
+`sudo` lá pede senha, então nada que dependa de root sai de uma sessão nossa.
+
+**Quem gerencia o container é o CasaOS, não um `docker compose` na mão.** Isso
+mudou em 20/08/2026 e inverte o que dava certo antes:
+
+- O compose que vale é `/var/lib/casaos/apps/trombadario/docker-compose.yml`, e
+  ele é `-rw------- root` — ninguém além do root lê o arquivo em disco.
+- O antigo `/DATA/AppData/trombadario/docker-compose.yml` foi **renomeado de
+  propósito** pra `docker-compose.yml.NAO-USE-casaos-gerencia-agora`, com um
+  `LEIA-ME.txt` ao lado. Rodar `docker compose up -d` naquele diretório **sobe um
+  segundo container conflitante** na mesma porta.
+- Continua valendo: **nunca `docker run` manual** — o CasaOS marca como
+  "Legacy App".
+
+Atualizar para uma imagem nova são quatro comandos:
+
+```bash
+export DOCKER_CONFIG=/tmp/dockercfg
+docker pull ghcr.io/guimartins/trombadario:latest
+curl -s -H "Accept: application/yaml" \
+  http://localhost:80/v2/app_management/compose/trombadario \
+  > /tmp/trombadario-compose.yml
+casaos-cli app-management apply trombadario -f /tmp/trombadario-compose.yml
+```
+
+Cada desvio tem motivo, e quase todos foram descobertos batendo a cabeça:
+
+- **`export DOCKER_CONFIG=/tmp/dockercfg` antes de tudo**, como sempre:
+  `HOME=/DATA` não é legível e a descoberta de plugins do Docker CLI morre com
+  "unknown command: docker compose".
+- **`casaos-cli app-management update app` não serve.** Com a tag `latest` ele
+  responde `app is up to date` mesmo havendo digest novo no registry — o check
+  dele é contra a loja, não contra a imagem. Com `-f` estoura
+  `500 - not found in app store`, porque este app foi instalado por compose
+  próprio e não veio de loja nenhuma.
+- **O compose se lê pela API do CasaOS**, que roda como root, já que o arquivo
+  não é legível e `sudo` pede senha. O que a API devolve é o mesmo arquivo.
+- **Reaplicar é verbatim, nunca reconstruído na mão.** O bloco `x-casaos`
+  (ícone, `port_map`, `id`, descrições) não é enfeite: o que não for copiado
+  igual some do app, e um app sem esses labels é exatamente o "Legacy App" que a
+  regra acima manda evitar. Vale conferir com `--dry-run` antes.
+
+O `./data` é bind mount de `/DATA/AppData/trombadario/data` e é **banco com dado
+real** — sobrevive à recriação do container. Nada de `down -v` nem prune. Que o
+banco continua o mesmo depois de atualizar se confere pelo `server_id` do
+`GET /api/health`: ele mora no banco, então mudou = o banco foi trocado.
 
 ## Dev loop / testes
 

@@ -14,7 +14,19 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from app.deps import CurrentUser, DbSession
-from app.models import Assunto, Kind, Pedido, Punishment, RequestStatus, Role, Trombadice, User
+from app.models import (
+    Assunto,
+    EarnedReward,
+    Kind,
+    Pedido,
+    Punishment,
+    RequestStatus,
+    Role,
+    ScreenPenalty,
+    Trombadice,
+    User,
+)
+from app.periodo import hoje_local
 from app.schemas import UnseenCounts
 
 router = APIRouter(prefix="/api/unseen", tags=["unseen"])
@@ -101,7 +113,33 @@ def unseen(current_user: CurrentUser, db: DbSession) -> UnseenCounts:
             Pedido.seen_by_child_at.is_(None),
         )
     )
+    # Só os de hoje, que são os únicos que a tela dele mostra: avisar de um
+    # desconto que ele não tem onde abrir seria notificação sem tela.
+    descontos_novos = db.scalar(
+        select(func.count())
+        .select_from(ScreenPenalty)
+        .where(
+            ScreenPenalty.child_id == current_user.id,
+            ScreenPenalty.day == hoje_local(),
+            ScreenPenalty.forgiven_at.is_(None),
+            ScreenPenalty.seen_at.is_(None),
+        )
+    )
+    # Só conta o que já foi gravado: o poller não grava prêmio (não escreve
+    # nada), então o aviso sai na passada seguinte a alguém abrir a tela - ou
+    # o pai abrir o Hoje dele.
+    premios_novos = db.scalar(
+        select(func.count())
+        .select_from(EarnedReward)
+        .where(
+            EarnedReward.child_id == current_user.id,
+            EarnedReward.seen_at.is_(None),
+            EarnedReward.canceled_at.is_(None),
+        )
+    )
     return UnseenCounts(
+        descontos_novos=descontos_novos or 0,
+        premios_novos=premios_novos or 0,
         trombadices_novas=anotacoes_por_tipo(Kind.TROMBADICE),
         conquistas_novas=anotacoes_por_tipo(Kind.CONQUISTA),
         castigos_novos=castigos_novos,

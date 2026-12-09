@@ -20,7 +20,17 @@ from sqlalchemy.orm import sessionmaker
 
 from alembic import command
 from alembic.config import Config
-from app.models import ConquistaCategory, Kind, Punishment, Trombadice, TrombadiceCategory
+from app.models import (
+    ConquistaCategory,
+    EarnedReward,
+    GeneralReward,
+    Kind,
+    Punishment,
+    ScreenPenalty,
+    ScreenRules,
+    Trombadice,
+    TrombadiceCategory,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -497,3 +507,97 @@ def test_castigo_antigo_nao_finge_ser_automatico(banco_antigo: str) -> None:
         assert castigo.recurrence_level is None
         # O vínculo com a causa sobrevive à recriação da tabela.
         assert [t.title for t in castigo.trombadices] == ["Machou a irma"]
+
+
+# --------------------------------------------------------------------------
+# Combinados: escada de minutos e prêmio no tipo, regra de tela do filho
+# --------------------------------------------------------------------------
+
+ANTES_DOS_COMBINADOS = "f2a3b4c5d6e7"
+
+
+def test_tipo_antigo_chega_sem_desconto_de_tela(banco_antigo: str) -> None:
+    """Nenhum tipo passa a descontar tela até o pai preencher - e os números
+    voltam como inteiro, não como o texto do `server_default`."""
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        tipos = sessao.scalars(select(TrombadiceCategory)).all()
+        assert tipos
+        for tipo in tipos:
+            assert tipo.first_minutes == 0
+            assert tipo.reward_weeks == 0
+            assert tipo.reward_text == ""
+            assert (tipo.steps, tipo.reset_days) == (3, 7)
+            assert isinstance(tipo.steps, int)
+
+
+def test_regra_de_tela_grava_e_le_pelo_orm(banco_antigo: str) -> None:
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        sessao.add(ScreenRules(child_id=2, phone_minutes=120, game_minutes=120, since=date(2026, 11, 18)))
+        sessao.add(GeneralReward(weeks=1, minutes=60))
+        sessao.commit()
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        regra = sessao.get(ScreenRules, 2)
+        assert regra is not None
+        assert regra.carry_over is True
+        assert regra.deduct_order == "game"
+        assert regra.since == date(2026, 11, 18)
+        assert sessao.scalars(select(GeneralReward)).one().minutes == 60
+
+
+def test_combinados_desfaz_sem_perder_anotacao(banco_antigo: str) -> None:
+    """A anotação aponta o tipo com FK RESTRICT: desfazer não pode recriar a
+    tabela de tipos (modo batch), senão o SQLite recusa o DROP."""
+    config = _alembic(banco_antigo)
+    command.upgrade(config, "head")
+    command.downgrade(config, ANTES_DOS_COMBINADOS)
+
+    conexao = sqlite3.connect(banco_antigo.removeprefix("sqlite:///"))
+    try:
+        colunas = [c[1] for c in conexao.execute("pragma table_info('trombadice_categories')")]
+        assert "first_minutes" not in colunas
+        assert conexao.execute("select count(*) from trombadices").fetchone()[0] == 1
+    finally:
+        conexao.close()
+
+
+def test_desconto_de_tela_grava_e_le_pelo_orm(banco_antigo: str) -> None:
+    """A tabela nova chega vazia e aceita o desconto, com o dia como `Date`; e
+    a anotação existente continua lá, sem nenhum desconto inventado pra ela."""
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        assert sessao.scalars(select(ScreenPenalty)).all() == []
+        anotacao = sessao.scalars(select(Trombadice)).one()
+        sessao.add(
+            ScreenPenalty(
+                child_id=2, trombadice_id=anotacao.id, minutes=60, day=date(2026, 12, 9), author_id=1
+            )
+        )
+        sessao.commit()
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        desconto = sessao.scalars(select(ScreenPenalty)).one()
+        assert (desconto.minutes, desconto.occurrence, desconto.day) == (60, 1, date(2026, 12, 9))
+        assert desconto.counts
+
+
+def test_premio_ganho_grava_e_le_pelo_orm(banco_antigo: str) -> None:
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        sessao.add(
+            EarnedReward(
+                child_id=2, origin="geral:1", reached_on=date(2026, 12, 9), weeks=1, minutes=60
+            )
+        )
+        sessao.commit()
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        ganho = sessao.scalars(select(EarnedReward)).one()
+        assert (ganho.text, ganho.name, ganho.reached_on) == ("", "", date(2026, 12, 9))
+        assert ganho.counts and ganho.is_general

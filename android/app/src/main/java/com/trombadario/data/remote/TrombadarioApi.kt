@@ -8,6 +8,7 @@ import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -96,6 +97,53 @@ interface TrombadarioApi {
      *  que aconteceu. Nesse caso o caminho é desativar. */
     @DELETE("api/trombadice-categories/{id}")
     suspend fun deleteTrombadiceCategory(@Path("id") id: Int): Response<Unit>
+
+    @GET("api/screen-rules/{childId}")
+    suspend fun getScreenRules(@Path("childId") childId: Int): Response<ScreenRulesDto>
+
+    @PUT("api/screen-rules/{childId}")
+    suspend fun putScreenRules(
+        @Path("childId") childId: Int,
+        @Body rules: ScreenRulesInDto,
+    ): Response<ScreenRulesDto>
+
+    @GET("api/general-rewards")
+    suspend fun listGeneralRewards(): Response<List<GeneralRewardDto>>
+
+    @POST("api/general-rewards")
+    suspend fun createGeneralReward(@Body reward: GeneralRewardCreateDto): Response<GeneralRewardDto>
+
+    @PATCH("api/general-rewards/{id}")
+    suspend fun updateGeneralReward(
+        @Path("id") id: Int,
+        @Body reward: GeneralRewardUpdateDto,
+    ): Response<GeneralRewardDto>
+
+    @DELETE("api/general-rewards/{id}")
+    suspend fun deleteGeneralReward(@Path("id") id: Int): Response<Unit>
+
+    /** O saldo de tela do dia. O filho não manda nada (é sempre ele, sempre
+     *  hoje); o pai diz de quem. */
+    @GET("api/hoje")
+    suspend fun hoje(@Query("child_id") childId: Int? = null): Response<HojeDto>
+
+    @PATCH("api/screen-penalties/{id}")
+    suspend fun updateScreenPenalty(
+        @Path("id") id: Int,
+        @Body update: ScreenPenaltyUpdateDto,
+    ): Response<ScreenPenaltyDto>
+
+    @DELETE("api/screen-penalties/{id}")
+    suspend fun deleteScreenPenalty(@Path("id") id: Int): Response<Unit>
+
+    @GET("api/premios")
+    suspend fun premios(@Query("child_id") childId: Int? = null): Response<PremiosDto>
+
+    @PATCH("api/earned-rewards/{id}")
+    suspend fun updateEarnedReward(
+        @Path("id") id: Int,
+        @Body update: EarnedRewardUpdateDto,
+    ): Response<EarnedRewardDto>
 
     @GET("api/users")
     suspend fun listUsers(): Response<List<UserDto>>

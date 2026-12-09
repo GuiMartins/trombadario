@@ -209,6 +209,84 @@ class TrombadiceCategory(Base):
     escalation_days: Mapped[int] = mapped_column(default=0)
     max_days: Mapped[int] = mapped_column(default=0)
 
+    # Os Combinados: quanto a besteira custa em **minutos de tela** e o que se
+    # ganha por ficar sem ela. Substituem os dias acima, que ficam no banco
+    # porque castigo antigo foi dado com eles (ver `app/combinados.py`).
+    #
+    # A escada é a da folha impressa: a 1ª vez custa `first_minutes`, cada
+    # repetição soma `step_minutes` até o degrau `steps`, nunca passando de
+    # `cap_minutes`. A contagem de repetições zera depois de `reset_days` sem
+    # acontecer. Zero continua sendo o desligado: `first_minutes` zero = não
+    # desconta, `cap_minutes` zero = sem teto, `reset_days` zero = nunca zera.
+    first_minutes: Mapped[int] = mapped_column(default=0)
+    step_minutes: Mapped[int] = mapped_column(default=0)
+    steps: Mapped[int] = mapped_column(default=3)
+    cap_minutes: Mapped[int] = mapped_column(default=0)
+    reset_days: Mapped[int] = mapped_column(default=7)
+    # O prêmio por ficar `reward_weeks` semanas sem esta besteira: minutos a
+    # mais de tela, um texto ("escolhe o iFood"), ou os dois. Semanas zero = sem
+    # prêmio, e aí os outros dois não valem nada.
+    reward_weeks: Mapped[int] = mapped_column(default=0)
+    reward_minutes: Mapped[int] = mapped_column(default=0)
+    reward_text: Mapped[str] = mapped_column(String(120), default="")
+
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+
+class DeductOrder(str, enum.Enum):
+    """De onde o desconto sai primeiro. Texto simples na coluna (não `Enum` do
+    SQLAlchemy) de propósito: o `native_enum=False` guarda o NOME do membro, e a
+    pegadinha descrita em `tests/test_migrations.py` não precisa de mais um
+    lugar para acontecer."""
+
+    GAME = "game"
+    PHONE = "phone"
+
+
+class ScreenRules(Base):
+    """A regra de tela de um filho: quanto ele tem por dia e como o desconto anda.
+
+    Uma linha por filho, com o filho como chave. É a parte de "Como funciona" da
+    folha dos Combinados que não é de besteira nenhuma: o tempo do dia, de onde o
+    desconto sai primeiro, quanto pode passar para o dia seguinte e o teto do
+    bônus no fim de semana.
+
+    O Trombadário **calcula** o saldo a partir disto - não mede uso de verdade.
+    """
+
+    __tablename__ = "screen_rules"
+
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    phone_minutes: Mapped[int] = mapped_column(default=0)
+    game_minutes: Mapped[int] = mapped_column(default=0)
+    deduct_order: Mapped[str] = mapped_column(String(10), default=DeductOrder.GAME.value)
+    # Desconto maior que o que sobrou no dia passa para o seguinte, até
+    # `carry_max_days` dias seguidos sem tela; o resto cai. Desligado, o que não
+    # coube no dia simplesmente se perde.
+    carry_over: Mapped[bool] = mapped_column(default=True)
+    carry_max_days: Mapped[int] = mapped_column(default=0)
+    # Até quanto do tempo ganho em prêmio cabe num dia de fim de semana. Zero =
+    # sem teto.
+    weekend_bonus_cap: Mapped[int] = mapped_column(default=0)
+    # Desde quando os Combinados valem: prêmio conta semana limpa a partir daqui,
+    # e anotação de antes não conta repetição. Nulo = desde sempre.
+    since: Mapped[date | None] = mapped_column(Date, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class GeneralReward(Base):
+    """Prêmio por semanas sem **nenhuma** besteira ("1 semana sem nenhuma
+    besteira: +1h"). Vale para a casa toda, como a lista de tipos."""
+
+    __tablename__ = "general_rewards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    weeks: Mapped[int] = mapped_column()
+    minutes: Mapped[int] = mapped_column(default=0)
+    text: Mapped[str] = mapped_column(String(120), default="")
+    position: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
 
 
@@ -456,6 +534,102 @@ class Punishment(Base):
         if self.ended_early_at is not None and self.ended_early_at < self.ends_at:
             return self.ended_early_at
         return self.ends_at
+
+
+class ScreenPenalty(Base):
+    """O desconto de tela que uma besteira custou - o castigo dos Combinados.
+
+    Gravado na hora em que a anotação é registrada, com os minutos e a vez já
+    decididos: mudar a escada do tipo depois só vale daqui pra frente, porque o
+    que já foi dado não se recalcula (mesmo espírito de `Punishment`). Quem
+    conserta um número errado é Corrigir.
+
+    **Perdoar** é `forgiven_at`, e não apagar: o desconto valeu e foi tirado,
+    e o histórico mostra os dois - o mesmo que Encerrar é pro castigo. Apagar é
+    pro desconto que não devia existir.
+
+    `trombadice_id` é CASCADE: sem a anotação o desconto seria um castigo solto,
+    que "castigo sem trombadice não existe" proíbe. A tabela é nova, então a FK
+    nasce no `create_table` e não esbarra na armadilha do modo batch descrita em
+    `Punishment.origin_trombadice_id`. **Mas a armadilha passa a valer pela
+    `trombadices`**: uma migration em modo batch nela dispararia este CASCADE e
+    apagaria todos os descontos.
+    """
+
+    __tablename__ = "screen_penalties"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    trombadice_id: Mapped[int] = mapped_column(
+        ForeignKey("trombadices.id", ondelete="CASCADE"), index=True
+    )
+    minutes: Mapped[int] = mapped_column()
+    # A vez daquela besteira (1ª, 2ª...) no momento em que foi registrada.
+    occurrence: Mapped[int] = mapped_column(default=1)
+    # O dia em que o desconto sai do saldo. Dia e não instante, pelo mesmo motivo
+    # de `User.birth_date`: saldo de tela é do dia.
+    day: Mapped[date] = mapped_column(Date, index=True)
+    forgiven_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+    trombadice: Mapped["Trombadice"] = relationship()
+
+    @property
+    def counts(self) -> bool:
+        return self.forgiven_at is None
+
+
+class EarnedReward(Base):
+    """Um prêmio que o filho ganhou: N semanas sem uma besteira (ou sem nenhuma).
+
+    O progresso é calculado (`app/premios.py`); o prêmio **atingido** é gravado,
+    na primeira leitura que o vê, com os minutos e o texto daquele momento. Mesma
+    regra de sempre: o que já foi dado não se recalcula. Uma besteira anotada
+    depois com data antiga não tira de volta o prêmio que ele já viu, e mudar o
+    prêmio do tipo só vale pro próximo.
+
+    `origin` diz de onde veio (`tipo:<id>` ou `geral:<id>`) e, com `reached_on`,
+    é a chave que torna a gravação idempotente - duas leituras ao mesmo tempo
+    não dão o prêmio duas vezes. `name` é o retrato do nome ("Mentir", ou vazio
+    no geral), pelo mesmo motivo do `reason` do castigo automático: renomear o
+    tipo depois não reescreve o que foi ganho.
+
+    Sem FK pro tipo de propósito: a origem é texto, e um prêmio ganho continua
+    existindo mesmo que o tipo seja apagado.
+    """
+
+    __tablename__ = "earned_rewards"
+    __table_args__ = (UniqueConstraint("child_id", "origin", "reached_on"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    origin: Mapped[str] = mapped_column(String(30))
+    name: Mapped[str] = mapped_column(String(60), default="")
+    reached_on: Mapped[date] = mapped_column(Date)
+    weeks: Mapped[int] = mapped_column()
+    minutes: Mapped[int] = mapped_column(default=0)
+    text: Mapped[str] = mapped_column(String(120), default="")
+    # Prêmio que não é tela (o iFood) é entregue pelo pai, fora do app; este é o
+    # carimbo de que foi. Prêmio só de minutos não precisa: ele entra sozinho no
+    # saldo do fim de semana.
+    delivered_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    # Anulado pelo pai: semanas "limpas" que só foram limpas porque ninguém
+    # registrou nada. Anular e não apagar, porque apagado ele seria gravado de
+    # novo na próxima leitura - a conta continuaria dizendo que foi ganho. Não
+    # entra no bônus nem na lista de "a entregar".
+    canceled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+    @property
+    def counts(self) -> bool:
+        return self.canceled_at is None
+
+    @property
+    def is_general(self) -> bool:
+        return self.origin.startswith("geral:")
 
 
 class ServerIdentity(Base):

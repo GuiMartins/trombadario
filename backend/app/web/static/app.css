@@ -593,3 +593,34 @@ a.mini:hover { background: var(--note); }
   h1 { font-size: 2.1rem; }
   .linha { flex-direction: column; gap: 0.5rem; }
 }
+
+/* ---------- Combinados ---------- */
+
+/* Os números de uma besteira lado a lado: cinco campos empilhados fariam a
+   ficha virar uma página de rolar. Quebra sozinho em tela estreita. */
+.grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
+input[type="date"] {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--note-border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Hoje: o número que importa, grande. */
+.saldo-total {
+  font-family: "Caveat Brush", cursive;
+  font-size: 2.4rem;
+  line-height: 1.1;
+  margin: 0.25rem 0;
+  color: var(--ink);
+}
+.linha.desconto { align-items: center; margin-top: 0.5rem; }
+.linha.desconto.perdoado .cresce { text-decoration: line-through; text-decoration-color: var(--ink-soft); }
+.titulo.pequeno { font-size: 1rem; margin-top: 1rem; }
+.premio { margin-top: 0.5rem; }
+.premio progress { width: 100%; height: 0.6rem; accent-color: var(--teal); }
+details.ganhos { margin-top: 1rem; }
+details.ganhos summary { cursor: pointer; color: var(--ink-soft); }

@@ -9,8 +9,8 @@ import com.trombadario.data.remote.UnseenCountsDto
  * brinde, quem usa ganha controle por tipo nas configurações do sistema (dá pra
  * silenciar conquista e manter castigo) sem nada de código.
  *
- * `PEDIDO` é o único que chega só pro pai; TROMBADICE, CONQUISTA, CASTIGO e
- * DECISAO são só do filho. `ASSUNTO` é o único que chega pros dois - é a única
+ * `PEDIDO` é o único que chega só pro pai; TROMBADICE, CONQUISTA, CASTIGO,
+ * DESCONTO, PREMIO e DECISAO são só do filho. `ASSUNTO` é o único que chega pros dois - é a única
  * coisa do app que os dois lados cadastram, e em cada um o aviso significa a
  * mesma coisa: o outro trouxe um assunto pra conversar.
  */
@@ -21,6 +21,11 @@ enum class Novidade {
     CASTIGO,
     DECISAO,
     ASSUNTO,
+    /** Desconto de tela de hoje. CASTIGO fica pros castigos em dias que ainda
+     *  estão no banco: nada novo gera castigo, mas o servidor ainda conta. */
+    DESCONTO,
+    /** Prêmio dos Combinados atingido. */
+    PREMIO,
 }
 
 /** Última contagem conhecida por categoria - guardada localmente pra decidir
@@ -33,6 +38,8 @@ data class NotificationBaseline(
     val castigos: Int = 0,
     val decisoes: Int = 0,
     val assuntos: Int = 0,
+    val descontos: Int = 0,
+    val premios: Int = 0,
 )
 
 /**
@@ -53,6 +60,8 @@ fun novidades(baseline: NotificationBaseline, fresh: UnseenCountsDto): List<Novi
     if (fresh.castigosNovos > baseline.castigos) add(Novidade.CASTIGO)
     if (fresh.decisoesNovas > baseline.decisoes) add(Novidade.DECISAO)
     if (fresh.assuntosNovos > baseline.assuntos) add(Novidade.ASSUNTO)
+    if (fresh.descontosNovos > baseline.descontos) add(Novidade.DESCONTO)
+    if (fresh.premiosNovos > baseline.premios) add(Novidade.PREMIO)
 }
 
 /** Quantos ainda não vistos naquela categoria - é o número que vai no texto da
@@ -64,4 +73,6 @@ fun UnseenCountsDto.contagemDe(novidade: Novidade): Int = when (novidade) {
     Novidade.CASTIGO -> castigosNovos
     Novidade.DECISAO -> decisoesNovas
     Novidade.ASSUNTO -> assuntosNovos
+    Novidade.DESCONTO -> descontosNovos
+    Novidade.PREMIO -> premiosNovos
 }

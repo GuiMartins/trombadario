@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combinados{% if filho %} do {{ filho.display_name }}{% endif %}</title>
+  <link rel="stylesheet" href="/static/folha.css">
+</head>
+<body>
+<div class="barra">
+  {% if filhos|length > 1 %}
+  <form method="get" action="/combinados/folha">
+    <select name="child_id" onchange="this.form.submit()">
+      {% for f in filhos %}<option value="{{ f.id }}" {% if filho and f.id == filho.id %}selected{% endif %}>{{ f.display_name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+  <span>Folha A4 em pé. Na impressão, escala 100% e margens "nenhuma".</span>
+  <button type="button" onclick="window.print()">Imprimir</button>
+</div>
+
+<main class="folha">
+  <header class="cab">
+    <div>
+      <h1>Combinados{% if filho %} do {{ filho.display_name }}{% endif %}</h1>
+      {% if regras and (regras.game_minutes or regras.phone_minutes) %}
+      <p>{{ filho.display_name }} tem <b>{{ fmt_minutos(regras.game_minutes) }} de videogame</b> e <b>{{ fmt_minutos(regras.phone_minutes) }} de celular</b> por dia.</p>
+      {% endif %}
+    </div>
+    {% if regras and regras.since %}
+    <span class="data">Vale a partir de<br><b>{{ fmt_data(regras.since) }}</b></span>
+    {% endif %}
+  </header>
+
+  <table>
+    <thead>
+      <tr class="grp"><th colspan="2"></th><th colspan="{{ colunas }}" class="perde">Se fizer, perde</th><th class="vao"></th><th class="ganha">Se não fizer, ganha</th></tr>
+      <tr class="sub"><th colspan="2"></th>{% for r in rotulos %}<th>{{ r }}</th>{% endfor %}<th class="vao"></th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for t in tipos %}
+      {% set degraus = escadas[t.id] %}
+      <tr>
+        <td class="no"><span>{{ loop.index }}</span></td>
+        <td class="nome">{{ t.name }}</td>
+        {% for i in range(colunas) %}
+        <td class="c">{% if i < degraus|length %}<span class="pl p{{ [i + 1, 3]|min }}">−{{ fmt_minutos(degraus[i]) }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+        {% endfor %}
+        <td class="vao"></td>
+        <td class="premio">
+          {% if tem_premio(t) %}
+          <div class="rwd">
+            <span class="cd"><b>{{ fmt_semanas(t.reward_weeks) }}</b> sem fazer</span>
+            <span class="gg">
+              {% if t.reward_minutes %}<span class="gn">+{{ fmt_minutos(t.reward_minutes) }}</span>{% endif %}
+              {% if t.reward_text %}<span class="gw">{{ t.reward_text }}</span>{% endif %}
+            </span>
+          </div>
+          {% else %}
+          <div class="rwd nada">sem recompensa</div>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ colunas + 4 }}">Nenhuma besteira com castigo cadastrado ainda.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if premios %}
+  <div class="gerais">
+    {% for p in premios %}
+    <div>
+      <span><b>{{ fmt_semanas(p.weeks) }} sem nenhuma besteira</b></span>
+      <span class="gg">
+        {% if p.minutes %}<span class="gn">+{{ fmt_minutos(p.minutes) }}</span>{% endif %}
+        {% if p.text %}<span class="gw">{{ p.text }}</span>{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if frases %}
+  <section class="regras">
+    <h2>Como funciona</h2>
+    <ul>{% for f in frases %}<li>{{ f }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <footer class="assinaturas">
+    {% for a in assinaturas %}<div><span></span>{{ a }}</div>{% endfor %}
+  </footer>
+</main>
+</body>
+</html>

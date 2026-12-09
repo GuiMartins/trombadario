@@ -84,6 +84,8 @@ class NotificationBaselineTest {
             castigosNovos = 4,
             decisoesNovas = 5,
             assuntosNovos = 6,
+            descontosNovos = 7,
+            premiosNovos = 8,
         )
 
         assertEquals(1, fresh.contagemDe(Novidade.PEDIDO))
@@ -92,5 +94,15 @@ class NotificationBaselineTest {
         assertEquals(4, fresh.contagemDe(Novidade.CASTIGO))
         assertEquals(5, fresh.contagemDe(Novidade.DECISAO))
         assertEquals(6, fresh.contagemDe(Novidade.ASSUNTO))
+        assertEquals(7, fresh.contagemDe(Novidade.DESCONTO))
+        assertEquals(8, fresh.contagemDe(Novidade.PREMIO))
+    }
+
+    @Test
+    fun descontoNovoTemCanalProprio() {
+        val fresh = UnseenCountsDto(descontosNovos = 1)
+
+        assertEquals(listOf(Novidade.DESCONTO), novidades(NotificationBaseline(), fresh))
+        assertEquals(emptyList<Novidade>(), novidades(NotificationBaseline(descontos = 1), fresh))
     }
 }

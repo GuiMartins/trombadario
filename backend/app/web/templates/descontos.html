@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% set pagina = 'descontos' %}
+{% block titulo %}Descontos — Trombadário{% endblock %}
+
+{% block conteudo %}
+<h1>Descontos de tela</h1>
+<p class="sub">
+  O que cada besteira custou. Registrar a anotação já desconta, pelo que está em
+  <a href="/combinados">Combinados</a>. <strong>Perdoar</strong> devolve a tela e deixa o
+  registro; <strong>Excluir</strong> é pro desconto que não devia existir.
+</p>
+
+{% if filhos|length > 1 %}
+<div class="filtros">
+  <a class="{% if not selected_child %}ativo{% endif %}" href="/descontos">Todos</a>
+  {% for f in filhos %}
+  <a class="{% if selected_child == f.id %}ativo{% endif %}" href="/descontos?child_id={{ f.id }}">{{ f.display_name }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% set voltar = '/descontos' ~ ('?child_id=' ~ selected_child if selected_child else '') %}
+{% for d in descontos %}
+<div class="cartao">
+  <span class="quando">{{ d.day | data_curta }}</span>
+  <div class="linha">
+    <div class="cresce">
+      <p class="titulo">
+        <span class="etiqueta {{ 'fim' if d.forgiven_at else 'ativo' }}">−{{ d.minutes | minutos }}</span>
+        {{ d.trombadice.display_title }}
+      </p>
+      <p class="sub">
+        {{ children[d.child_id].display_name if d.child_id in children else 'Filho' }} ·
+        {{ d.occurrence }}ª vez
+        {% if d.forgiven_at %}· perdoado{% endif %}
+        {% if d.seen_at %}· ele viu{% elif not d.forgiven_at %}· ainda não viu{% endif %}
+      </p>
+    </div>
+  </div>
+  {% if editando == d.id %}
+  <form method="post" action="/descontos/{{ d.id }}/editar" class="grade-campos">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <div>
+      <label for="minutes-{{ d.id }}">Minutos</label>
+      <input id="minutes-{{ d.id }}" type="number" name="minutes" min="1" max="1440" value="{{ d.minutes }}" required>
+    </div>
+    <div>
+      <label for="day-{{ d.id }}">Dia</label>
+      <input id="day-{{ d.id }}" type="date" name="day" value="{{ d.day.isoformat() }}" required>
+    </div>
+    <div><button>Salvar</button></div>
+  </form>
+  {% else %}
+  <div class="linha">
+    <form method="post" action="/descontos/{{ d.id }}/perdoar">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="mini secundario">{{ 'Desfazer perdão' if d.forgiven_at else 'Perdoar' }}</button>
+    </form>
+    <a class="mini" href="{{ voltar }}{{ '&' if selected_child else '?' }}editar={{ d.id }}">Corrigir</a>
+    <form method="post" action="/descontos/{{ d.id }}/delete" onsubmit="return confirm('Excluir este desconto?')">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="mini secundario">Excluir</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="vazio">Nenhum desconto ainda.</div>
+{% endfor %}
+
+{% if tem_castigo_antigo %}
+<p class="sub"><a href="/castigos">Castigos antigos, em dias</a> — de antes dos Combinados.</p>
+{% endif %}
+{% endblock %}

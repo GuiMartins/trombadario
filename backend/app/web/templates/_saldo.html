@@ -1,0 +1,88 @@
+{# O saldo de tela de um filho num dia, os descontos e os prêmios dele. Usado
+   pelo Hoje. `voltar` diz pra onde os botões devolvem a página. #}
+<div class="cartao">
+  <p class="titulo">{{ filho.display_name }}</p>
+  {% if not saldo.configured %}
+    <p class="sub">
+      Tempo de tela ainda não preenchido. Sem ele não dá pra calcular o saldo —
+      preencha em <a href="/combinados#tela">Combinados</a>.
+    </p>
+  {% else %}
+    <p class="saldo-total">{{ saldo.total_left | minutos if saldo.total_left else 'sem tela' }}</p>
+    <p class="sub">
+      videogame {{ saldo.game_left | minutos }} de {{ saldo.game_base | minutos }} ·
+      celular {{ saldo.phone_left | minutos }} de {{ saldo.phone_base | minutos }}
+      {% if saldo.bonus %}· bônus {{ saldo.bonus_left | minutos }} de {{ saldo.bonus | minutos }}{% endif %}
+    </p>
+    {% if saldo.carried_in %}<p class="sub">Veio de ontem: −{{ saldo.carried_in | minutos }}</p>{% endif %}
+    {% if saldo.carried_out %}<p class="sub">Passa pra amanhã: −{{ saldo.carried_out | minutos }}</p>{% endif %}
+    {% if saldo.lost %}<p class="sub">Não coube e caiu (limite de dias seguidos): {{ saldo.lost | minutos }}</p>{% endif %}
+  {% endif %}
+
+  {% for d in saldo.penalties %}
+  <div class="linha desconto{% if d.forgiven_at %} perdoado{% endif %}">
+    <div class="cresce">
+      <span class="etiqueta {{ 'fim' if d.forgiven_at else 'ativo' }}">−{{ d.minutes | minutos }}</span>
+      {{ d.trombadice.display_title }} <span class="sub">({{ d.occurrence }}ª vez{% if d.forgiven_at %}, perdoado{% endif %})</span>
+    </div>
+    <form method="post" action="/descontos/{{ d.id }}/perdoar">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="mini secundario">{{ 'Desfazer perdão' if d.forgiven_at else 'Perdoar' }}</button>
+    </form>
+  </div>
+  {% endfor %}
+
+  {% set metas = progresso.get(filho.id, []) %}
+  {% if metas %}
+  <p class="titulo pequeno">Próximos prêmios</p>
+  {% for p in metas %}
+  {% set bloco = p.meta.weeks * 7 %}
+  <div class="premio">
+    <div class="linha">
+      <span class="cresce">
+        {{ p.meta.name or 'Sem nenhuma besteira' }}:
+        {% if p.meta.minutes %}+{{ p.meta.minutes | minutos }}{% endif %}{% if p.meta.minutes and p.meta.text %} e {% endif %}{{ p.meta.text }}
+      </span>
+      <span class="sub">falta{{ 'm' if p.days_left != 1 else '' }} {{ p.days_left }} dia{{ 's' if p.days_left != 1 else '' }}</span>
+    </div>
+    <progress max="{{ bloco }}" value="{{ bloco - p.days_left }}"></progress>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% set lista = ganhos.get(filho.id, []) %}
+  {% set a_entregar = lista | selectattr('text') | rejectattr('delivered_at') | rejectattr('canceled_at') | list %}
+  {% if a_entregar %}
+  <p class="titulo pequeno">A entregar</p>
+  {% for g in a_entregar %}
+  <div class="linha desconto">
+    <div class="cresce">
+      <span class="etiqueta festa">{{ g.text }}</span>
+      <span class="sub">{{ g.name or 'sem nenhuma besteira' }} · ganho em {{ g.reached_on | data_curta }}</span>
+    </div>
+    <form method="post" action="/premios/{{ g.id }}/entregar">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="mini secundario">Entregue</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if lista %}
+  <details class="ganhos">
+    <summary>Prêmios ganhos</summary>
+    {% for g in lista[:10] %}
+    <div class="linha desconto{% if g.canceled_at %} perdoado{% endif %}">
+      <div class="cresce">
+        {% if g.minutes %}+{{ g.minutes | minutos }}{% endif %}{% if g.minutes and g.text %} e {% endif %}{{ g.text }}
+        <span class="sub">— {{ g.name or 'sem nenhuma besteira' }}, {{ g.reached_on | data_curta }}{% if g.delivered_at %}, entregue{% endif %}{% if g.canceled_at %}, anulado{% endif %}</span>
+      </div>
+      <form method="post" action="/premios/{{ g.id }}/anular">
+        <input type="hidden" name="voltar" value="{{ voltar }}">
+        <button class="mini secundario">{{ 'Desfazer' if g.canceled_at else 'Anular' }}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</div>
