@@ -13,9 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -162,7 +162,7 @@ fun FiltroBar(
                 keyboardActions = KeyboardActions(onSearch = { onBuscar() }),
                 trailingIcon = {
                     TextButton(onClick = onBuscar) {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.filtro_buscar))
+                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.filtro_buscar))
                     }
                 },
                 modifier = Modifier.weight(1f),
@@ -177,7 +177,7 @@ fun FiltroBar(
                 // botão não abre um calendário todo apagado.
                 onClick = { if (diasComRegistro.isNotEmpty()) mostrarCalendario = true },
                 enabled = diasComRegistro.isNotEmpty(),
-                leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
                 label = {
                     Text(
                         if (dia != null) {
@@ -197,7 +197,7 @@ fun FiltroBar(
             if (filtrando) {
                 AssistChip(
                     onClick = onLimpar,
-                    leadingIcon = { Icon(Icons.Default.Close, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
                     label = { Text(stringResource(R.string.filtro_limpar)) },
                 )
             }

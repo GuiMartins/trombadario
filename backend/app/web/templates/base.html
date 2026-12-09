@@ -9,18 +9,24 @@
 </head>
 <body>
 {% if user %}
-<header class="topo">
-  <span class="marca">Trombadário</span>
+{% set itens = [
+  ('/', 'painel', 'hoje', 'Hoje'),
+  ('/trombadices', 'trombadices', 'anotacoes', 'Anotações'),
+  ('/combinados', 'combinados', 'combinados', 'Combinados'),
+  ('/descontos', 'descontos', 'descontos', 'Descontos'),
+  ('/relatorio', 'relatorio', 'relatorio', 'Relatório'),
+  ('/frases', 'frases', 'frases', 'Frases'),
+  ('/contas', 'contas', 'contas', 'Contas'),
+] %}
+<div class="casca">
+<aside class="lateral">
+  <a class="marca" href="/"><b aria-hidden="true">T</b>Trombadário</a>
   <nav>
-    <a href="/" {% if pagina == 'painel' %}class="ativo"{% endif %}>Hoje</a>
-    <a href="/trombadices" {% if pagina == 'trombadices' %}class="ativo"{% endif %}>Anotações</a>
-    <a href="/combinados" {% if pagina == 'combinados' %}class="ativo"{% endif %}>Combinados</a>
-    <a href="/descontos" {% if pagina == 'descontos' %}class="ativo"{% endif %}>Descontos</a>
-    <a href="/relatorio" {% if pagina == 'relatorio' %}class="ativo"{% endif %}>Relatório</a>
-    <a href="/frases" {% if pagina == 'frases' %}class="ativo"{% endif %}>Frases</a>
-    <a href="/contas" {% if pagina == 'contas' %}class="ativo"{% endif %}>Contas</a>
+    {% for href, chave, icone, rotulo in itens %}
+    <a href="{{ href }}"{% if pagina == chave %} class="ativo" aria-current="page"{% endif %}><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{ icone }}"/></svg>{{ rotulo }}</a>
+    {% endfor %}
   </nav>
-  <div class="direita">
+  <div class="rodape">
     {# Três botões em vez de um que alterna: com três estados, um botão só não
        diz em qual deles você está. "Sistema" é o padrão e some do jeito certo
        quando o computador muda de tema sozinho ao anoitecer. #}
@@ -29,19 +35,23 @@
          devolver você para a lista inteira. #}
       <input type="hidden" id="tema-next" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
       {% for valor, rotulo in [('claro', 'Claro'), ('escuro', 'Escuro'), ('sistema', 'Sistema')] %}
-      <button name="valor" value="{{ valor }}" class="mini secundario{% if (tema or 'sistema') == valor %} ativo{% endif %}">{{ rotulo }}</button>
+      <button name="valor" value="{{ valor }}" class="{% if (tema or 'sistema') == valor %}ativo{% endif %}">{{ rotulo }}</button>
       {% endfor %}
     </form>
-    <span>{{ user.display_name }}</span>
+    <span class="quem">{{ user.display_name }}</span>
     <form method="post" action="/logout">
-      <button class="mini secundario" style="background:transparent;color:inherit;border-color:currentColor">Sair</button>
+      <button class="sair"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-sair"/></svg>Sair</button>
     </form>
   </div>
-</header>
-{% endif %}
-
+</aside>
 <main>
 {% block conteudo %}{% endblock %}
 </main>
+</div>
+{% else %}
+<main>
+{{ self.conteudo() }}
+</main>
+{% endif %}
 </body>
 </html>

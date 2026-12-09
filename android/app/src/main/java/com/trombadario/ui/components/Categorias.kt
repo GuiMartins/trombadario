@@ -1,11 +1,10 @@
 package com.trombadario.ui.components
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.trombadario.ui.theme.ConquistaTeal
-import com.trombadario.ui.theme.ConquistaTealDark
+import androidx.compose.material3.MaterialTheme
+import com.trombadario.ui.theme.extraColors
 import com.trombadario.R
 import androidx.compose.ui.res.stringResource
 import com.trombadario.data.remote.CategoriaDeConquista
@@ -66,7 +65,6 @@ fun rotuloDoTipoPlural(valor: String): Int =
 
 fun ehConquista(kind: String): Boolean = kind == Tipo.CONQUISTA
 
-/** Teal no claro, teal claro no escuro - contraste medido nos dois papéis. */
+/** O teal da conquista, do tema escolhido no app (não só do sistema). */
 @Composable
-fun corDaConquista(): Color =
-    if (isSystemInDarkTheme()) ConquistaTealDark else ConquistaTeal
+fun corDaConquista(): Color = MaterialTheme.extraColors.conquista

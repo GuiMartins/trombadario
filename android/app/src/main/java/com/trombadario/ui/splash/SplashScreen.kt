@@ -1,5 +1,6 @@
 package com.trombadario.ui.splash
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,10 +35,10 @@ import com.trombadario.R
 const val SPLASH_DURATION_MS = 2500
 
 /**
- * Tela de abertura da conta de filho: a capa do caderno, o nome de quem tá
- * abrindo e uma frase escrita pelo pai, sorteada no servidor. A frase só
- * aparece quando existe uma que se aplique a ele - a capa e a saudação
- * aparecem sempre, mesmo sem frase cadastrada.
+ * Tela de abertura da conta de filho: a tela inteira na cor da marca, o nome do
+ * app, a saudação e uma frase escrita pelo pai, sorteada no servidor - grande,
+ * porque ela existe pra ser lida. A frase só aparece quando existe uma que se
+ * aplique a ele; o nome e a saudação aparecem sempre.
  */
 @Composable
 fun SplashScreen(childName: String, message: String) {
@@ -53,27 +53,33 @@ fun SplashScreen(childName: String, message: String) {
     // alvo muda, então começar já em 1f não animaria nada.
     LaunchedEffect(Unit) { started = true }
 
+    val brand = MaterialTheme.colorScheme.primary
+    val onBrand = MaterialTheme.colorScheme.onPrimary
     Column(
-        modifier = Modifier.fillMaxSize().padding(40.dp),
+        modifier = Modifier.fillMaxSize().background(brand).padding(40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DiaryCover(modifier = Modifier.widthIn(max = 220.dp))
-        Spacer(Modifier.height(32.dp))
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            color = onBrand,
+        )
+        Spacer(Modifier.height(40.dp))
         // Saudação e frase são dois Text separados, não uma string só com
         // \n\n na mão, pra cada um manter o próprio estilo tipográfico.
         Text(
             text = stringResource(R.string.splash_greeting, childName),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            color = onBrand,
             textAlign = TextAlign.Center,
         )
         if (message.isNotBlank()) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.headlineMedium,
+                color = onBrand,
                 textAlign = TextAlign.Center,
             )
         }
@@ -81,6 +87,10 @@ fun SplashScreen(childName: String, message: String) {
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier.fillMaxWidth(),
+            color = onBrand,
+            trackColor = onBrand.copy(alpha = 0.3f),
+            // A marca de fim de trilho do Material 1.3 ficaria na mesma cor.
+            drawStopIndicator = {},
         )
     }
 }

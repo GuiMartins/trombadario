@@ -13,14 +13,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.InsertChart
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.InsertChart
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,7 +73,6 @@ fun SettingsScreen(
     var confirmingServerChange by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = { AppTopBar(title = stringResource(R.string.settings_title), currentUser = currentUser) }
     ) { padding ->
         AdaptiveScreen(modifier = Modifier.padding(padding)) {
@@ -103,7 +101,7 @@ fun SettingsScreen(
                 // não oferecer uma porta trancada.
                 if (currentUser.isAdmin || currentUser.canDiscuss) {
                     ActionRow(
-                        icon = Icons.Default.Forum,
+                        icon = Icons.Rounded.Forum,
                         label = stringResource(R.string.assuntos_title),
                         onClick = onOpenAssuntos,
                     )
@@ -113,22 +111,22 @@ fun SettingsScreen(
                     // Fora da nav bar de propósito: cinco abas é o limite do
                     // Material3 e fica apertado no celular.
                     ActionRow(
-                        icon = Icons.Default.People,
+                        icon = Icons.Rounded.People,
                         label = stringResource(R.string.users_title),
                         onClick = onOpenUsers,
                     )
                     ActionRow(
-                        icon = Icons.Default.ChatBubbleOutline,
+                        icon = Icons.Rounded.ChatBubbleOutline,
                         label = stringResource(R.string.splash_title),
                         onClick = onOpenSplashMessages,
                     )
                     ActionRow(
-                        icon = Icons.AutoMirrored.Filled.Label,
+                        icon = Icons.AutoMirrored.Rounded.Label,
                         label = stringResource(R.string.tipos_title),
                         onClick = onOpenTipos,
                     )
                     ActionRow(
-                        icon = Icons.Default.InsertChart,
+                        icon = Icons.Rounded.InsertChart,
                         label = stringResource(R.string.report_title),
                         onClick = onOpenReport,
                     )
@@ -153,7 +151,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
                 ActionRow(
-                    icon = Icons.Default.Dns,
+                    icon = Icons.Rounded.Dns,
                     label = stringResource(R.string.settings_change_server),
                     onClick = { confirmingServerChange = true },
                 )
@@ -170,7 +168,7 @@ fun SettingsScreen(
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 ActionRow(
-                    icon = Icons.AutoMirrored.Filled.Logout,
+                    icon = Icons.AutoMirrored.Rounded.Logout,
                     label = stringResource(R.string.settings_logout),
                     onClick = { container.repository.logout() },
                 )
@@ -221,7 +219,7 @@ private fun UpdateRow() {
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(if (ready) R.string.update_action_install else R.string.settings_update_check))

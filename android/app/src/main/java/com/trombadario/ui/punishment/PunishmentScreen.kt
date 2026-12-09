@@ -1,7 +1,6 @@
 package com.trombadario.ui.punishment
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
@@ -18,10 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,7 +82,6 @@ fun PunishmentScreen(container: AppContainer, currentUser: UserDto, onBack: (() 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.punishment_title),
@@ -93,7 +90,7 @@ fun PunishmentScreen(container: AppContainer, currentUser: UserDto, onBack: (() 
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.action_back),
                             )
                         }
@@ -110,7 +107,7 @@ fun PunishmentScreen(container: AppContainer, currentUser: UserDto, onBack: (() 
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = viewModel::startCreate) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.punishment_new))
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.punishment_new))
                 }
             }
         },
@@ -199,7 +196,7 @@ internal fun ChildAnswer(ativos: List<PunishmentDto>, onReact: (Int, String) -> 
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = if (livre) Icons.Default.SentimentSatisfiedAlt else Icons.Default.Gavel,
+            imageVector = if (livre) Icons.Rounded.SentimentSatisfiedAlt else Icons.Rounded.Gavel,
             contentDescription = null,
             modifier = Modifier.size(88.dp),
             tint = if (livre) {
@@ -378,7 +375,6 @@ internal fun AdminList(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Text(
                         text = stringResource(R.string.punishment_admin_empty),
@@ -436,7 +432,6 @@ private fun PunishmentCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(

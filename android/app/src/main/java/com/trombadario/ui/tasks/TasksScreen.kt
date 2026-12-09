@@ -3,7 +3,6 @@ package com.trombadario.ui.tasks
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
@@ -19,8 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChecklistRtl
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChecklistRtl
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -76,7 +74,6 @@ fun TasksScreen(container: AppContainer, currentUser: UserDto) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = { AppTopBar(title = stringResource(R.string.tasks_title), currentUser = currentUser) },
         floatingActionButton = {
             if (currentUser.isAdmin) {
@@ -87,7 +84,7 @@ fun TasksScreen(container: AppContainer, currentUser: UserDto) {
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = viewModel::startCreate) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tasks_new))
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.tasks_new))
                 }
             }
         },
@@ -129,7 +126,7 @@ fun TasksScreen(container: AppContainer, currentUser: UserDto) {
                 ) {
                 if (state.tasks.isEmpty()) {
                     MessageScreen(
-                        icon = Icons.Default.ChecklistRtl,
+                        icon = Icons.Rounded.ChecklistRtl,
                         title = stringResource(
                             if (currentUser.isAdmin) R.string.tasks_empty_admin else R.string.tasks_empty
                         ),
@@ -295,7 +292,6 @@ private fun TaskCard(
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = isAdmin, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(

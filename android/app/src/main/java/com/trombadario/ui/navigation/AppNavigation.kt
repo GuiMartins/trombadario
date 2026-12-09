@@ -22,7 +22,7 @@ import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.awayfromhome.AwayFromHomeScreen
 import com.trombadario.ui.birthday.BirthdayScreen
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.rounded.Dns
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
 import com.trombadario.ui.login.LoginScreen
@@ -71,7 +71,7 @@ fun AppNavigation(container: AppContainer) {
         )
 
         is HomeState.SetupRequired -> MessageScreen(
-            icon = Icons.Default.Dns,
+            icon = Icons.Rounded.Dns,
             title = stringResource(R.string.setup_needed_title),
             message = stringResource(
                 R.string.setup_needed_message,

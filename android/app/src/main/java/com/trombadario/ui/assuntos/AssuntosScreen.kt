@@ -1,6 +1,5 @@
 package com.trombadario.ui.assuntos
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,7 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -78,7 +76,6 @@ fun AssuntosScreen(container: AppContainer, currentUser: UserDto, onBack: () -> 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.assuntos_title),
@@ -86,7 +83,7 @@ fun AssuntosScreen(container: AppContainer, currentUser: UserDto, onBack: () -> 
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -103,7 +100,7 @@ fun AssuntosScreen(container: AppContainer, currentUser: UserDto, onBack: () -> 
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = viewModel::startCreate,
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.assuntos_new))
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.assuntos_new))
                 }
             }
         },
@@ -115,7 +112,7 @@ fun AssuntosScreen(container: AppContainer, currentUser: UserDto, onBack: () -> 
                 // O pai desligou o acesso: nada de lista vazia dando a entender
                 // que ninguém anotou nada.
                 state.bloqueado -> MessageScreen(
-                    icon = Icons.Default.Lock,
+                    icon = Icons.Rounded.Lock,
                     title = stringResource(R.string.assuntos_bloqueado),
                     message = stringResource(R.string.assuntos_bloqueado_sub),
                 )
@@ -145,7 +142,7 @@ fun AssuntosScreen(container: AppContainer, currentUser: UserDto, onBack: () -> 
                         val daAba = state.assuntosDaAba
                         if (daAba.isEmpty()) {
                             MessageScreen(
-                                icon = Icons.Default.Forum,
+                                icon = Icons.Rounded.Forum,
                                 title = stringResource(
                                     if (state.mostrandoPendentes) {
                                         R.string.assuntos_empty
@@ -240,7 +237,6 @@ private fun AssuntoCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             // Quem trouxe o assunto muda o tom da leitura, então vem antes do

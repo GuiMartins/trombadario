@@ -1,6 +1,5 @@
 package com.trombadario.ui.pedidos
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,8 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -72,7 +70,6 @@ fun PedidosScreen(container: AppContainer, currentUser: UserDto) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = { AppTopBar(title = stringResource(R.string.pedidos_title), currentUser = currentUser) },
         floatingActionButton = {
             // Aqui é o filho quem cadastra, não o pai - o inverso de toda outra
@@ -87,7 +84,7 @@ fun PedidosScreen(container: AppContainer, currentUser: UserDto) {
                     onClick = if (ehProposta) viewModel::startProposta else viewModel::startCreate,
                 ) {
                     Icon(
-                        Icons.Default.Add,
+                        Icons.Rounded.Add,
                         contentDescription = stringResource(
                             if (ehProposta) R.string.pedidos_proposta_new else R.string.pedidos_new
                         ),
@@ -121,7 +118,7 @@ fun PedidosScreen(container: AppContainer, currentUser: UserDto) {
                         val pedidosDaAba = state.pedidosDaAba
                         if (pedidosDaAba.isEmpty()) {
                             MessageScreen(
-                                icon = Icons.Default.QuestionAnswer,
+                                icon = Icons.Rounded.QuestionAnswer,
                                 title = stringResource(
                                     if (state.abaSelecionada == PedidoDto.CONQUISTA_PROPOSTA) {
                                         R.string.pedidos_empty_propostas
@@ -196,7 +193,6 @@ private fun PedidoCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(

@@ -5,11 +5,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.ChecklistRtl
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.QuestionAnswer
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.PanTool
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StickyNote2
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.rounded.PanTool
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.StickyNote2
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -18,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -67,7 +71,13 @@ object Routes {
         if (trombadiceId == null) "trombadice_form" else "trombadice_form?trombadiceId=$trombadiceId"
 }
 
-private data class Tab(val route: String, val icon: ImageVector, val labelRes: Int)
+/** Ícone cheio na aba ativa e vazado nas outras, como manda o Material3. */
+private data class Tab(
+    val route: String,
+    val selectedIcon: ImageVector,
+    val icon: ImageVector,
+    val labelRes: Int,
+)
 
 @Composable
 fun MainNavHost(container: AppContainer, currentUser: UserDto) {
@@ -78,28 +88,30 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
     // Pedidos quis ficar sempre visível em vez de escondido, mesmo sabendo que
     // a barra fica mais apertada num celular estreito.
     val tabs = listOf(
-        Tab(Routes.FEED, Icons.AutoMirrored.Filled.List, R.string.nav_feed),
-        Tab(Routes.TASKS, Icons.Default.ChecklistRtl, R.string.nav_tasks),
-        Tab(Routes.HOJE, Icons.Default.Timer, R.string.nav_hoje),
-        Tab(Routes.PEDIDOS, Icons.Default.QuestionAnswer, R.string.nav_pedidos),
-        Tab(Routes.SETTINGS, Icons.Default.Settings, R.string.nav_settings),
+        Tab(Routes.FEED, Icons.Rounded.StickyNote2, Icons.Outlined.StickyNote2, R.string.nav_feed),
+        Tab(Routes.TASKS, Icons.Rounded.TaskAlt, Icons.Outlined.TaskAlt, R.string.nav_tasks),
+        Tab(Routes.HOJE, Icons.Rounded.Timer, Icons.Outlined.Timer, R.string.nav_hoje),
+        Tab(Routes.PEDIDOS, Icons.Rounded.PanTool, Icons.Outlined.PanTool, R.string.nav_pedidos),
+        Tab(Routes.SETTINGS, Icons.Rounded.Settings, Icons.Outlined.Settings, R.string.nav_settings),
     )
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination
 
     Scaffold(
-        containerColor = Color.Transparent,
         bottomBar = {
             // Only on the tab destinations; child screens (detail, form) keep the
             // full height and rely on the back arrow.
             if (currentRoute?.route in tabs.map { it.route }) {
                 NavigationBar {
                     tabs.forEach { tab ->
+                        val selected = currentRoute?.hierarchy?.any { it.route == tab.route } == true
                         NavigationBarItem(
-                            selected = currentRoute?.hierarchy?.any { it.route == tab.route } == true,
+                            selected = selected,
                             onClick = { navController.switchTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            icon = {
+                                Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null)
+                            },
                             label = { Text(stringResource(tab.labelRes)) },
                         )
                     }
