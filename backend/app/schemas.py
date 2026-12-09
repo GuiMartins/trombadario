@@ -554,6 +554,8 @@ class UnseenCounts(BaseModel):
     # Desconto de tela de hoje que o filho ainda não viu. Canal próprio
     # (`desconto_v1`), como todo tipo.
     descontos_novos: int = 0
+    # Prêmio atingido que o filho ainda não viu. Canal próprio (`premio_v1`).
+    premios_novos: int = 0
 
 
 class SplashMessageOut(BaseModel):
@@ -706,3 +708,51 @@ class HojeOut(BaseModel):
     bonus_left: int
     total_left: int
     penalties: list[ScreenPenaltyOut]
+
+
+class EarnedRewardOut(BaseModel):
+    """Um prêmio que o filho ganhou (ver `models.EarnedReward`)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    child_id: int
+    origin: str
+    name: str
+    reached_on: date
+    weeks: int
+    minutes: int
+    text: str
+    delivered_at: datetime | None
+    canceled_at: datetime | None
+    seen_at: datetime | None
+    is_general: bool
+
+
+class EarnedRewardUpdate(BaseModel):
+    """Entregar e anular, com volta nos dois: toque errado não é pra sempre."""
+
+    delivered: bool | None = None
+    canceled: bool | None = None
+
+
+class PremioProgressoOut(BaseModel):
+    """Quanto falta pra um prêmio. `name` vazio = o prêmio geral."""
+
+    origin: str
+    name: str
+    weeks: int
+    minutes: int
+    text: str
+    clean_since: date
+    next_on: date
+    days_clean: int
+    days_left: int
+
+
+class PremiosOut(BaseModel):
+    child_id: int
+    progress: list[PremioProgressoOut]
+    # Os mais recentes primeiro. Os de texto ainda não entregues vêm sempre,
+    # por mais antigos que sejam: são dívida do pai.
+    earned: list[EarnedRewardOut]

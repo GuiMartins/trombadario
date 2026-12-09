@@ -15,6 +15,7 @@ from app.deps import AdminUser, CurrentUser, DbSession
 from app.desconto import saldo_do_dia
 from app.models import Role, ScreenPenalty, User
 from app.periodo import hoje_local
+from app.premios import registrar_premios
 from app.schemas import HojeOut, ScreenPenaltyOut, ScreenPenaltyUpdate
 from app.visto import marcar_visto
 
@@ -52,6 +53,8 @@ def hoje(
     filho = _de_quem(db, current_user, child_id)
     if current_user.role is not Role.ADMIN or dia is None:
         dia = hoje_local()
+    # O bônus do fim de semana sai dos prêmios gravados: grava os de hoje antes.
+    registrar_premios(db, filho, hoje_local())
     saldo = saldo_do_dia(db, filho, dia)
     if current_user.role is not Role.ADMIN:
         saldo.penalties = [p for p in saldo.penalties if p.counts]

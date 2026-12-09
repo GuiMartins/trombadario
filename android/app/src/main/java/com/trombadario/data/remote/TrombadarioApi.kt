@@ -136,6 +136,15 @@ interface TrombadarioApi {
     @DELETE("api/screen-penalties/{id}")
     suspend fun deleteScreenPenalty(@Path("id") id: Int): Response<Unit>
 
+    @GET("api/premios")
+    suspend fun premios(@Query("child_id") childId: Int? = null): Response<PremiosDto>
+
+    @PATCH("api/earned-rewards/{id}")
+    suspend fun updateEarnedReward(
+        @Path("id") id: Int,
+        @Body update: EarnedRewardUpdateDto,
+    ): Response<EarnedRewardDto>
+
     @GET("api/users")
     suspend fun listUsers(): Response<List<UserDto>>
 

@@ -397,6 +397,8 @@
     <string name="canal_castigo_descricao">Avisa quando um castigo novo é aplicado. Só chega com o celular em casa.</string>
     <string name="canal_desconto">Descontos de tela</string>
     <string name="canal_desconto_descricao">Avisa quando uma besteira desconta tempo de tela hoje. Só chega com o celular em casa.</string>
+    <string name="canal_premio">Prêmios</string>
+    <string name="canal_premio_descricao">Avisa quando semanas sem besteira viram prêmio. Só chega com o celular em casa.</string>
     <string name="canal_decisao">Respostas a pedidos</string>
     <string name="canal_decisao_descricao">Avisa quando sai a decisão de um pedido seu. Só chega com o celular em casa.</string>
     <string name="canal_assunto">Assuntos pra conversar</string>
@@ -430,6 +432,10 @@
     <plurals name="notificacao_desconto">
         <item quantity="one">Desconto de tela novo</item>
         <item quantity="other">%d descontos de tela novos</item>
+    </plurals>
+    <plurals name="notificacao_premio">
+        <item quantity="one">Prêmio ganho!</item>
+        <item quantity="other">%d prêmios ganhos!</item>
     </plurals>
     <plurals name="notificacao_castigo">
         <item quantity="one">Castigo novo</item>
@@ -487,7 +493,7 @@
     <string name="combinados_bonus_cap">Teto do bônus no fim de semana (min por dia)</string>
     <string name="combinados_bonus_cap_dica">O tempo ganho em prêmio vale no fim de semana, até isto por dia. 0 = sem teto.</string>
     <string name="combinados_since">Vale a partir de</string>
-    <string name="combinados_since_dica">Data no formato 2026-11-18. Em branco = desde sempre.</string>
+    <string name="combinados_since_dica">Data no formato 2026-11-18. Em branco = a partir de hoje. Os prêmios contam semanas limpas daqui.</string>
     <string name="combinados_error_minutos">Cada campo de minutos vai de 0 a 1440 (um dia)</string>
     <string name="combinados_error_degraus">Os degraus vão de 1 a 10</string>
     <string name="combinados_error_dias">Os dias pra zerar vão de 0 a 365</string>
@@ -530,5 +536,18 @@
     <string name="hoje_servidor_antigo">Este servidor ainda não calcula o saldo de tela. Atualize o Trombadário no ZimaOS.</string>
     <string name="hoje_error_minutos">Os minutos vão de 1 a 1440</string>
     <string name="combinados_since_dica_data">No formato 2026-11-18.</string>
+    <string name="hoje_proximos_premios">Próximos prêmios</string>
+    <string name="hoje_premios_ganhos">Prêmios ganhos</string>
+    <string name="hoje_premio_geral">Sem nenhuma besteira</string>
+    <string name="hoje_premio_entregue">entregue</string>
+    <string name="hoje_premio_a_entregar">a entregar</string>
+    <string name="hoje_premio_anulado">anulado</string>
+    <string name="hoje_entregue">Entregue</string>
+    <string name="hoje_anular">Anular</string>
+    <string name="hoje_desfazer">Desfazer</string>
+    <plurals name="hoje_faltam_dias">
+        <item quantity="one">falta %d dia</item>
+        <item quantity="other">faltam %d dias</item>
+    </plurals>
     <string name="report_minutos_descontados">de tela descontados</string>
 </resources>

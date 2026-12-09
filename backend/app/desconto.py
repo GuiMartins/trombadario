@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.combinados import minutos_da_vez
 from app.models import (
     DeductOrder,
+    EarnedReward,
     Kind,
     ScreenPenalty,
     ScreenRules,
@@ -24,6 +25,7 @@ from app.models import (
     User,
 )
 from app.periodo import data_local, hoje_local
+from app.premios import bonus_do_dia
 
 
 def vez_da_besteira(
@@ -199,11 +201,16 @@ def saldo_do_dia(db: Session, child_id: int, dia: date) -> Saldo:
         if p.counts and (regras.since is None or p.day >= regras.since):
             por_dia[p.day] = por_dia.get(p.day, 0) + p.minutes
 
+    # Só os prêmios já gravados entram: quem grava é `registrar_premios`, que a
+    # tela chama antes de pedir o saldo.
+    premios = list(db.scalars(select(EarnedReward).where(EarnedReward.child_id == child_id)))
+
     veio = 0
     zerados_seguidos = 0
     d = min([dia, *por_dia])
     while True:
-        game, phone, bonus, sobra = _tirar(regras, por_dia.get(d, 0) + veio, bonus=0)
+        do_bonus = bonus_do_dia(premios, regras, d)
+        game, phone, bonus, sobra = _tirar(regras, por_dia.get(d, 0) + veio, bonus=do_bonus)
         zerados_seguidos = zerados_seguidos + 1 if sobra > 0 else 0
         passa = sobra > 0 and regras.carry_over and (
             regras.carry_max_days == 0 or zerados_seguidos < regras.carry_max_days
@@ -214,6 +221,7 @@ def saldo_do_dia(db: Session, child_id: int, dia: date) -> Saldo:
                 configured=True,
                 game_base=regras.game_minutes,
                 phone_base=regras.phone_minutes,
+                bonus=do_bonus,
                 penalties=do_dia,
                 deducted_today=por_dia.get(dia, 0),
                 carried_in=veio,

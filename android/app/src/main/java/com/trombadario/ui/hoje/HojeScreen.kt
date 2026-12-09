@@ -1,5 +1,6 @@
 package com.trombadario.ui.hoje
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -44,7 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trombadario.AppContainer
 import com.trombadario.R
+import com.trombadario.data.remote.EarnedRewardDto
 import com.trombadario.data.remote.HojeDto
+import com.trombadario.data.remote.PremioProgressoDto
 import com.trombadario.data.remote.ScreenPenaltyDto
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.components.AdaptiveScreen
@@ -53,6 +58,8 @@ import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
 import com.trombadario.ui.components.formatMinutos
 import com.trombadario.ui.viewModelFactory
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /**
  * Hoje: quanto de tela sobrou e o que foi descontado. Tomou o lugar da aba
@@ -141,6 +148,23 @@ fun HojeScreen(
                                     onToggleForgiven = { viewModel.toggleForgiven(desconto) },
                                     onEdit = { viewModel.startEdit(desconto) },
                                     onDelete = { viewModel.askDelete(desconto) },
+                                )
+                            }
+                        }
+                        val premios = state.premios
+                        if (premios != null && premios.progress.isNotEmpty()) {
+                            item { Titulo(R.string.hoje_proximos_premios) }
+                            items(premios.progress, key = { "meta-${it.origin}" }) { ProgressoCard(it) }
+                        }
+                        val ganhos = premios?.earned.orEmpty()
+                        if (ganhos.isNotEmpty()) {
+                            item { Titulo(R.string.hoje_premios_ganhos) }
+                            items(ganhos, key = { "ganho-${it.id}" }) { ganho ->
+                                GanhoCard(
+                                    ganho = ganho,
+                                    isAdmin = currentUser.isAdmin,
+                                    onToggleDelivered = { viewModel.toggleDelivered(ganho) },
+                                    onToggleCanceled = { viewModel.toggleCanceled(ganho) },
                                 )
                             }
                         }
@@ -296,6 +320,111 @@ private fun Saldo(hoje: HojeDto) {
         }
     }
 }
+
+@Composable
+private fun Titulo(@StringRes texto: Int) {
+    Text(
+        text = stringResource(texto),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+/** "+1h e Escolhe o iFood" - o que o prêmio dá. */
+private fun oQueGanha(minutos: Int, texto: String): String = listOfNotNull(
+    minutos.takeIf { it > 0 }?.let { "+" + formatMinutos(it) },
+    texto.trim().takeIf { it.isNotEmpty() },
+).joinToString(" e ")
+
+@Composable
+private fun ProgressoCard(p: PremioProgressoDto) {
+    val bloco = (p.weeks * 7).coerceAtLeast(1)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = p.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = oQueGanha(p.minutes, p.text),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { ((bloco - p.daysLeft).toFloat() / bloco).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = pluralStringResource(R.plurals.hoje_faltam_dias, p.daysLeft, p.daysLeft),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GanhoCard(
+    ganho: EarnedRewardDto,
+    isAdmin: Boolean,
+    onToggleDelivered: () -> Unit,
+    onToggleCanceled: () -> Unit,
+) {
+    val anulado = ganho.canceledAt != null
+    val aEntregar = ganho.text.isNotBlank() && ganho.deliveredAt == null && !anulado
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = oQueGanha(ganho.minutes, ganho.text),
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (anulado) TextDecoration.LineThrough else null,
+            )
+            Text(
+                text = listOfNotNull(
+                    ganho.name.ifBlank { stringResource(R.string.hoje_premio_geral) },
+                    formatarDia(ganho.reachedOn),
+                    stringResource(R.string.hoje_premio_entregue).takeIf { ganho.deliveredAt != null },
+                    stringResource(R.string.hoje_premio_a_entregar).takeIf { aEntregar },
+                    stringResource(R.string.hoje_premio_anulado).takeIf { anulado },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (isAdmin) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (ganho.text.isNotBlank() && !anulado) {
+                        TextButton(onClick = onToggleDelivered) {
+                            Text(
+                                stringResource(
+                                    if (ganho.deliveredAt == null) R.string.hoje_entregue else R.string.hoje_desfazer
+                                )
+                            )
+                        }
+                    }
+                    TextButton(onClick = onToggleCanceled) {
+                        Text(stringResource(if (anulado) R.string.hoje_desfazer else R.string.hoje_anular))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "2026-12-09" → "09/12". O dia vem pronto do servidor; aqui é só o jeito de
+ *  escrever. */
+private fun formatarDia(iso: String): String =
+    runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd/MM")) }.getOrDefault(iso)
 
 @Composable
 private fun Linha(texto: String) {

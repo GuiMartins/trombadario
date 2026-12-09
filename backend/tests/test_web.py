@@ -8,6 +8,7 @@ from app.categorias import TIPOS_INICIAIS
 from app.models import (
     Assunto,
     ConquistaCategory,
+    EarnedReward,
     Kind,
     Periodicity,
     Punishment,
@@ -1380,6 +1381,37 @@ def test_corrigir_e_excluir_desconto_pelo_painel(
 
     client.post(f"/descontos/{desconto.id}/delete", follow_redirects=False)
     assert db.scalar(select(ScreenPenalty)) is None
+
+
+def test_hoje_mostra_premio_e_entrega(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    login_web(client, "pai", ADMIN_PASSWORD)
+    db.add(
+        ScreenRules(
+            child_id=child.id,
+            game_minutes=120,
+            phone_minutes=120,
+            since=hoje_local() - timedelta(days=8),
+        )
+    )
+    db.commit()
+    _tipo_pelo_painel(client, db, reward_weeks="1", reward_text="Escolhe o iFood")
+
+    pagina = client.get("/").text
+
+    assert "Próximos prêmios" in pagina
+    assert "faltam 6 dias" in pagina
+    assert "A entregar" in pagina
+    ganho = db.scalar(select(EarnedReward))
+    client.post(f"/premios/{ganho.id}/entregar", data={"voltar": "/"}, follow_redirects=False)
+    db.refresh(ganho)
+    assert ganho.delivered_at is not None
+    assert "A entregar" not in client.get("/").text
+
+    client.post(f"/premios/{ganho.id}/anular", follow_redirects=False)
+    db.refresh(ganho)
+    assert ganho.canceled_at is not None
 
 
 def test_painel_recusa_castigo_em_cima_de_outro(

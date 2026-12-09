@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from app.deps import CurrentUser, DbSession
 from app.models import (
     Assunto,
+    EarnedReward,
     Kind,
     Pedido,
     Punishment,
@@ -124,8 +125,21 @@ def unseen(current_user: CurrentUser, db: DbSession) -> UnseenCounts:
             ScreenPenalty.seen_at.is_(None),
         )
     )
+    # Só conta o que já foi gravado: o poller não grava prêmio (não escreve
+    # nada), então o aviso sai na passada seguinte a alguém abrir a tela - ou
+    # o pai abrir o Hoje dele.
+    premios_novos = db.scalar(
+        select(func.count())
+        .select_from(EarnedReward)
+        .where(
+            EarnedReward.child_id == current_user.id,
+            EarnedReward.seen_at.is_(None),
+            EarnedReward.canceled_at.is_(None),
+        )
+    )
     return UnseenCounts(
         descontos_novos=descontos_novos or 0,
+        premios_novos=premios_novos or 0,
         trombadices_novas=anotacoes_por_tipo(Kind.TROMBADICE),
         conquistas_novas=anotacoes_por_tipo(Kind.CONQUISTA),
         castigos_novos=castigos_novos,

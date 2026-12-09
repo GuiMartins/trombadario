@@ -207,7 +207,7 @@
       <input type="number" id="carrymax_{{ f.id }}" name="carry_max_days" min="0" max="30" value="{{ r.carry_max_days if r else 0 }}">
     </div>
     <div>
-      <label for="since_{{ f.id }}">Vale a partir de</label>
+      <label for="since_{{ f.id }}">Vale a partir de (em branco = hoje)</label>
       <input type="date" id="since_{{ f.id }}" name="since" value="{{ r.since.isoformat() if r and r.since else '' }}">
     </div>
   </div>

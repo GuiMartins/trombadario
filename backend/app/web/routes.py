@@ -30,6 +30,7 @@ from app.models import (
     ROTULO_DA_CONQUISTA,
     Assunto,
     ConquistaCategory,
+    EarnedReward,
     GeneralReward,
     Kind,
     Pedido,
@@ -56,6 +57,7 @@ from app.periodo import (
     mes_seguinte,
     semanas_do_mes,
 )
+from app.premios import registrar_premios
 from app.routers.reports import report
 from app.routers.tasks import estado_da_tarefa
 from app.security import create_access_token, hash_password, verify_password
@@ -363,11 +365,27 @@ def dashboard(request: Request, db: DbSession, user: AdminWeb):
     )
     filhos = _children(db)
     hoje = hoje_local()
+    # Grava os prêmios atingidos antes do saldo: o bônus do fim de semana sai
+    # deles. Mesma ordem da API (`/api/hoje`).
+    progresso = {f.id: registrar_premios(db, f.id, hoje) for f in filhos}
+    ganhos = {
+        f.id: list(
+            db.scalars(
+                select(EarnedReward)
+                .where(EarnedReward.child_id == f.id)
+                .order_by(EarnedReward.reached_on.desc(), EarnedReward.id.desc())
+                .limit(30)
+            )
+        )
+        for f in filhos
+    }
     return _render(
         request,
         "index.html",
         user=user,
         saldos=[(f, saldo_do_dia(db, f.id, hoje)) for f in filhos],
+        progresso=progresso,
+        ganhos=ganhos,
         hoje=hoje,
         # Castigo em dias ainda valendo, de antes dos Combinados. Some sozinho
         # quando o último acabar.
@@ -407,11 +425,11 @@ def descontos_page(
     )
 
 
-def _voltar(form: dict[str, str]) -> str:
-    """Pra onde voltar depois de mexer num desconto: a página de onde veio (Hoje
-    ou Descontos), nunca um endereço de fora."""
+def _voltar(form: dict[str, str], padrao: str = "/descontos") -> str:
+    """Pra onde voltar depois de mexer num desconto ou prêmio: a página de onde
+    veio (Hoje ou Descontos), nunca um endereço de fora."""
     destino = form.get("voltar", "")
-    return destino if destino.startswith("/") and not destino.startswith("//") else "/descontos"
+    return destino if destino.startswith("/") and not destino.startswith("//") else padrao
 
 
 @router.post("/descontos/{penalty_id}/perdoar")
@@ -439,6 +457,29 @@ async def desconto_editar(penalty_id: int, request: Request, db: DbSession, user
             pass
         db.commit()
     return _redirect(_voltar(form))
+
+
+@router.post("/premios/{reward_id}/entregar")
+async def premio_entregar(reward_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Entregue e desfazer no mesmo botão, como Perdoar."""
+    form = await _form(request)
+    premio = db.get(EarnedReward, reward_id)
+    if premio is not None:
+        premio.delivered_at = None if premio.delivered_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form, padrao="/"))
+
+
+@router.post("/premios/{reward_id}/anular")
+async def premio_anular(reward_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Anular (e desfazer) o prêmio que não devia ter saído. Não apaga: apagado,
+    a próxima leitura o gravaria de novo (ver `models.EarnedReward`)."""
+    form = await _form(request)
+    premio = db.get(EarnedReward, reward_id)
+    if premio is not None:
+        premio.canceled_at = None if premio.canceled_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form, padrao="/"))
 
 
 @router.post("/descontos/{penalty_id}/delete")
@@ -987,7 +1028,8 @@ async def regras_de_tela_save(child_id: int, request: Request, db: DbSession, us
     regras.carry_max_days = campo("carry_max_days", 30)
     regras.weekend_bonus_cap = campo("weekend_bonus_cap", 1440)
     try:
-        regras.since = date.fromisoformat(form["since"]) if form.get("since") else None
+        # Em branco = a partir de hoje (ver `put_screen_rules`).
+        regras.since = date.fromisoformat(form["since"]) if form.get("since") else hoje_local()
     except ValueError:
         pass
     db.commit()
