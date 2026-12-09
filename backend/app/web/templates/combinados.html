@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% set pagina = 'combinados' %}
+{% block titulo %}Combinados — Trombadário{% endblock %}
+
+{% block conteudo %}
+<h1>Combinados</h1>
+<p class="sub">
+  As besteiras, quanto cada uma custa de <strong>tempo de tela</strong> e o que
+  ele ganha por ficar sem ela. É daqui que sai o desconto quando você registra
+  uma anotação — e a folha impressa da parede.
+</p>
+<p><a class="mini" href="/combinados/folha" target="_blank">Imprimir folha</a></p>
+
+{# O mesmo formulário cadastra e corrige, como nas outras telas: com `editando`
+   ele vem preenchido e grava por cima. #}
+{% set e = editando %}
+<form id="editar" method="post" action="{{ '/tipos/' ~ e.id ~ '/editar' if e else '/tipos' }}" class="bloco">
+  <h2>{{ 'Corrigindo uma besteira' if e else 'Nova besteira' }}</h2>
+  {% if erro == 'nome-repetido' %}
+  <div class="aviso">Já existe uma besteira com esse nome. Duas iguais partiriam o relatório em dois.</div>
+  {% endif %}
+  {% if erro == 'em-uso' %}
+  <div class="aviso">Essa besteira está em uso por alguma anotação. Desative em vez de apagar — apagar deixaria o registro sem dizer o que aconteceu.</div>
+  {% endif %}
+  {% if erro == 'teto-menor' %}
+  <div class="aviso">O teto não pode ser menor que o castigo da 1ª vez — os dois números se contradizem.</div>
+  {% endif %}
+
+  <label for="name">Nome</label>
+  <input type="text" id="name" name="name" maxlength="60" required
+         placeholder="Perturbar os gatos" value="{{ e.name if e else '' }}">
+
+  <label for="position">Ordem na lista</label>
+  <input type="number" id="position" name="position" min="0" max="999"
+         value="{{ e.position if e else proxima_posicao }}">
+
+  <h2>Se fizer, perde</h2>
+  <p class="sub">Tudo em <strong>minutos de tela</strong>. 1ª vez em 0 = esta besteira não desconta nada.</p>
+  <div class="grade-campos">
+    <div>
+      <label for="first_minutes">1ª vez (min)</label>
+      <input type="number" id="first_minutes" name="first_minutes" min="0" max="1440" step="5"
+             value="{{ e.first_minutes if e else 0 }}">
+    </div>
+    <div>
+      <label for="step_minutes">A mais por repetição (min)</label>
+      <input type="number" id="step_minutes" name="step_minutes" min="0" max="1440" step="5"
+             value="{{ e.step_minutes if e else 0 }}">
+    </div>
+    <div>
+      <label for="steps">Degraus</label>
+      <input type="number" id="steps" name="steps" min="1" max="10"
+             value="{{ e.steps if e else 3 }}">
+    </div>
+    <div>
+      <label for="cap_minutes">Teto (min)</label>
+      <input type="number" id="cap_minutes" name="cap_minutes" min="0" max="1440" step="5"
+             value="{{ e.cap_minutes if e else 0 }}">
+    </div>
+    <div>
+      <label for="reset_days">Zera depois de (dias)</label>
+      <input type="number" id="reset_days" name="reset_days" min="0" max="365"
+             value="{{ e.reset_days if e else 7 }}">
+    </div>
+  </div>
+  <p class="sub">
+    Degraus: a partir do último, o castigo para de crescer ("3ª vez ou +").
+    Teto 0 = sem teto. Zera em 0 = a contagem nunca volta pra 1ª vez.
+  </p>
+
+  <h2>Se não fizer, ganha</h2>
+  <div class="grade-campos">
+    <div>
+      <label for="reward_weeks">Semanas sem fazer</label>
+      <input type="number" id="reward_weeks" name="reward_weeks" min="0" max="52"
+             value="{{ e.reward_weeks if e else 0 }}">
+    </div>
+    <div>
+      <label for="reward_minutes">Ganha (min de tela)</label>
+      <input type="number" id="reward_minutes" name="reward_minutes" min="0" max="1440" step="5"
+             value="{{ e.reward_minutes if e else 0 }}">
+    </div>
+  </div>
+  <label for="reward_text">Ou ganha (texto)</label>
+  <input type="text" id="reward_text" name="reward_text" maxlength="120"
+         placeholder="Escolhe o iFood" value="{{ e.reward_text if e else '' }}">
+  <p class="sub">Semanas em 0 = sem recompensa.</p>
+
+  <button type="submit">{{ 'Salvar' if e else 'Cadastrar besteira' }}</button>
+  {% if e %}<a href="/combinados" class="cancelar">Cancelar</a>{% endif %}
+</form>
+
+{% if tipos %}
+  {% for t in tipos %}
+  {% set degraus = escada_do_tipo[t.id] %}
+  <div class="cartao">
+    <div class="linha">
+      <div class="cresce">
+        <p class="titulo">{{ t.name }}</p>
+        {% if degraus %}
+        <span class="etiqueta">perde {% for m in degraus %}−{{ fmt_minutos(m) }}{{ ' · ' if not loop.last }}{% endfor %}</span>
+        {% if t.reset_days %}<span class="etiqueta fim">zera em {{ t.reset_days }} dia{{ 's' if t.reset_days != 1 }}</span>{% endif %}
+        {% else %}
+        <span class="etiqueta fim">não desconta</span>
+        {% endif %}
+        {% if t.reward_weeks and (t.reward_minutes or t.reward_text) %}
+        <span class="etiqueta">{{ fmt_semanas(t.reward_weeks) }} sem fazer:
+          {%- if t.reward_minutes %} +{{ fmt_minutos(t.reward_minutes) }}{% endif %}
+          {%- if t.reward_minutes and t.reward_text %} e{% endif %}
+          {%- if t.reward_text %} {{ t.reward_text }}{% endif %}</span>
+        {% else %}
+        <span class="etiqueta fim">sem recompensa</span>
+        {% endif %}
+        <span class="etiqueta fim">{{ em_uso.get(t.id, 0) }} anotaç{{ 'ão' if em_uso.get(t.id, 0) == 1 else 'ões' }}</span>
+        {% if not t.is_active %}<span class="etiqueta fim">desativada</span>{% endif %}
+      </div>
+      <div class="acoes">
+        <a class="mini secundario" href="/combinados?editar={{ t.id }}#editar">Editar</a>
+        <form method="post" action="/tipos/{{ t.id }}/toggle">
+          <button class="mini secundario">{{ 'Reativar' if not t.is_active else 'Desativar' }}</button>
+        </form>
+        {# Sem botão de excluir no que está em uso: a exclusão seria recusada de
+           qualquer jeito, então oferecer o botão só entregaria um erro. #}
+        {% if not em_uso.get(t.id) %}
+        <form method="post" action="/tipos/{{ t.id }}/delete"
+              hx-confirm="Excluir esta besteira? Nenhuma anotação usa ela.">
+          <button class="mini perigo">Excluir</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="vazio">Nenhuma besteira cadastrada ainda. Sem elas não dá pra registrar uma trombadice.</div>
+{% endif %}
+
+<h2 id="premios">Prêmio por semanas sem nenhuma besteira</h2>
+{% set p = premio_editando %}
+<form method="post" action="{{ '/combinados/premios/' ~ p.id ~ '/editar' if p else '/combinados/premios' }}" class="bloco">
+  {% if erro == 'premio-vazio' %}
+  <div class="aviso">Diga quantas semanas e o que ele ganha: minutos de tela, um texto ou os dois.</div>
+  {% endif %}
+  <div class="grade-campos">
+    <div>
+      <label for="weeks">Semanas</label>
+      <input type="number" id="weeks" name="weeks" min="1" max="52" value="{{ p.weeks if p else 1 }}">
+    </div>
+    <div>
+      <label for="minutes">Ganha (min de tela)</label>
+      <input type="number" id="minutes" name="minutes" min="0" max="1440" step="5" value="{{ p.minutes if p else 0 }}">
+    </div>
+  </div>
+  <label for="text">Ou ganha (texto)</label>
+  <input type="text" id="text" name="text" maxlength="120" placeholder="Pizza no fim de semana" value="{{ p.text if p else '' }}">
+  <button type="submit">{{ 'Salvar' if p else 'Cadastrar prêmio' }}</button>
+  {% if p %}<a href="/combinados#premios" class="cancelar">Cancelar</a>{% endif %}
+</form>
+{% for r in premios %}
+<div class="cartao">
+  <div class="linha">
+    <div class="cresce">
+      <p class="titulo">{{ fmt_semanas(r.weeks) }} sem nenhuma besteira</p>
+      <span class="etiqueta">
+        {%- if r.minutes %}+{{ fmt_minutos(r.minutes) }}{% endif %}
+        {%- if r.minutes and r.text %} e {% endif %}
+        {%- if r.text %}{{ r.text }}{% endif %}</span>
+    </div>
+    <div class="acoes">
+      <a class="mini secundario" href="/combinados?editar_premio={{ r.id }}#premios">Editar</a>
+      <form method="post" action="/combinados/premios/{{ r.id }}/delete" hx-confirm="Excluir este prêmio?">
+        <button class="mini perigo">Excluir</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<h2 id="tela">Tempo de tela por dia</h2>
+{% for f in filhos %}
+{% set r = regras_do_filho[f.id] %}
+<form method="post" action="/combinados/tela/{{ f.id }}" class="bloco">
+  <h2>{{ f.display_name }}</h2>
+  {% if not r %}<p class="sub">Ainda não preenchido. Sem isto não dá pra calcular o saldo do dia.</p>{% endif %}
+  <div class="grade-campos">
+    <div>
+      <label for="game_{{ f.id }}">Videogame (min)</label>
+      <input type="number" id="game_{{ f.id }}" name="game_minutes" min="0" max="1440" step="5" value="{{ r.game_minutes if r else 0 }}">
+    </div>
+    <div>
+      <label for="phone_{{ f.id }}">Celular (min)</label>
+      <input type="number" id="phone_{{ f.id }}" name="phone_minutes" min="0" max="1440" step="5" value="{{ r.phone_minutes if r else 0 }}">
+    </div>
+    <div>
+      <label for="order_{{ f.id }}">O castigo sai primeiro do</label>
+      <select id="order_{{ f.id }}" name="deduct_order">
+        <option value="game" {% if not r or r.deduct_order == 'game' %}selected{% endif %}>videogame</option>
+        <option value="phone" {% if r and r.deduct_order == 'phone' %}selected{% endif %}>celular</option>
+      </select>
+    </div>
+    <div>
+      <label for="cap_{{ f.id }}">Teto do bônus no fim de semana (min/dia)</label>
+      <input type="number" id="cap_{{ f.id }}" name="weekend_bonus_cap" min="0" max="1440" step="5" value="{{ r.weekend_bonus_cap if r else 0 }}">
+    </div>
+    <div>
+      <label for="carrymax_{{ f.id }}">Passa pro dia seguinte por até (dias)</label>
+      <input type="number" id="carrymax_{{ f.id }}" name="carry_max_days" min="0" max="30" value="{{ r.carry_max_days if r else 0 }}">
+    </div>
+    <div>
+      <label for="since_{{ f.id }}">Vale a partir de</label>
+      <input type="date" id="since_{{ f.id }}" name="since" value="{{ r.since.isoformat() if r and r.since else '' }}">
+    </div>
+  </div>
+  <div class="dias">
+    <label><input type="checkbox" name="carry_over" value="1" {% if not r or r.carry_over %}checked{% endif %}>
+      Castigo maior que o que sobrou no dia passa pro dia seguinte</label>
+  </div>
+  <button type="submit">Salvar</button>
+  <a class="mini secundario" href="/combinados/folha?child_id={{ f.id }}" target="_blank">Imprimir folha de {{ f.display_name }}</a>
+</form>
+{% else %}
+<div class="vazio">Nenhuma conta de filho ainda. Crie em <a href="/contas">Contas</a>.</div>
+{% endfor %}
+{% endblock %}

@@ -680,6 +680,49 @@ etiqueta do tipo no cartão só aparece **quando difere do título** — repetir
 > por isso a cópia para `category_id` e a limpeza da coluna antiga são a mesma
 > migration.
 
+### Combinados: a folha da parede mora aqui
+
+Pedido do usuário (09/12/2026): as regras da casa — "os Combinados", que até
+então viviam num HTML solto (`~/Documents/Combinados da Casa/combinados.html`)
+só pra imprimir — passam a morar no Trombadário, que vira o acompanhador delas.
+Castigo deixa de ser em **dias** e passa a ser **minutos de tela**; ficar sem a
+besteira dá prêmio.
+
+**Onde cada regra mora** (cadastro em `/combinados` no painel e em
+Configurações → Combinados no app, como toda coisa do pai):
+
+- **No tipo** (`TrombadiceCategory`): a escada — `first_minutes` na 1ª vez,
+  `+step_minutes` por repetição até o degrau `steps`, nunca acima de
+  `cap_minutes`, e a contagem zera depois de `reset_days` sem repetir — e o
+  prêmio por `reward_weeks` semanas sem ela (`reward_minutes` e/ou
+  `reward_text`). Zero continua sendo o desligado.
+- **No filho** (`ScreenRules`, uma linha por filho): quanto ele tem por dia
+  (videogame + celular), de onde o desconto sai primeiro, se o que não coube
+  passa pro dia seguinte (e por quantos dias), o teto do bônus no fim de semana
+  e desde quando tudo vale.
+- **Na casa** (`GeneralReward`): prêmio por semanas sem **nenhuma** besteira.
+
+A conta da escada é `app/combinados.py` (`minutos_da_vez`, `escada`), e a API
+manda a escada pronta no `ladder` do tipo: nenhum cliente refaz a conta.
+
+- **A folha impressa sai do painel** (`/combinados/folha`), montada do que está
+  cadastrado, inclusive o "Como funciona" (`como_funciona`: a regra de repetição
+  da maioria vira a frase principal, quem difere vira exceção agrupada). Assim o
+  papel e o app nunca discordam. O app não imprime — impressora é coisa de
+  computador.
+- **A entrada da folha antiga foi um import, não migration**
+  (`python -m app.importar_combinados arquivo.json`, rodado à mão por
+  `docker exec`). Migration que decide as regras de uma casa decidiria pela casa
+  dos outros. Rodar de novo é seguro: atualiza por nome, troca os prêmios gerais
+  e **desativa** (nunca apaga) os tipos que não estão no arquivo — anotação velha
+  continua nomeada pelo tipo dela.
+- **O saldo de tela é calculado, não medido.** Não existe integração com tempo de
+  uso do celular nem do videogame: o Trombadário diz quanto ele **deveria** ter,
+  a partir das regras e do que foi registrado.
+- **Os dias de castigo continuam no banco**: castigo antigo foi dado com eles, e
+  o que já foi dado não se recalcula. Até o desconto de tela substituir o castigo
+  em dias, o painel ainda aceita os campos antigos no POST (sem mostrá-los).
+
 ### Editar o que já foi cadastrado
 
 Só o pai, e isso não é botão escondido: todo `PATCH` da API exige `AdminUser` e
@@ -981,8 +1024,8 @@ construção deixava o feed desatualizado depois de cadastrar, editar ou excluir
 Anotações · Tarefas · Castigo · Pedidos · Ajustes, iguais pros dois papéis — o
 que muda é o conteúdo, não a estrutura. **Cinco é o teto do `NavigationBar` do
 Material3**, e já é apertado num celular estreito, então tudo o que veio depois
-entra como item dentro de Configurações: Contas, Frases, **Tipos de trombadice**,
-Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
+entra como item dentro de Configurações: Contas, Frases, **Combinados** (os
+tipos de trombadice com o que custam e premiam), Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
 alcançam).
 
 A tela de **Castigo do filho** existe pra responder uma coisa só, e responde

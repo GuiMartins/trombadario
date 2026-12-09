@@ -593,3 +593,18 @@ a.mini:hover { background: var(--note); }
   h1 { font-size: 2.1rem; }
   .linha { flex-direction: column; gap: 0.5rem; }
 }
+
+/* ---------- Combinados ---------- */
+
+/* Os números de uma besteira lado a lado: cinco campos empilhados fariam a
+   ficha virar uma página de rolar. Quebra sozinho em tela estreita. */
+.grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
+input[type="date"] {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--note-border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
