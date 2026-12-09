@@ -1,23 +1,22 @@
-"""Quando o castigo começa, quanto ele dura, e quem o cria sozinho.
+"""Quando o castigo em dias começa, e o que acontece com ele quando a causa some.
+
+Desde os Combinados nada novo gera castigo em dias - a besteira custa minutos
+de tela (`app/desconto.py`). O que ficou aqui serve aos castigos que já estão no
+banco e ao cadastro à mão, que a API ainda aceita.
 
 Mora fora dos routers porque a API e o painel web precisam da **mesma**
 resposta: duas contas em dois lugares é como o prazo sugerido e o começo da
 fila sairiam diferentes conforme a tela. Mesmo motivo de `app/periodo.py`
 concentrar a tradução de fuso.
-
-O desenho é o de sempre neste projeto: nada de coluna de status, nada de algo
-rodando pra virar número. O nível de recorrência é **calculado** a partir das
-anotações; o que se grava é o retrato do que foi decidido.
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Kind, Punishment, Trombadice, TrombadiceCategory, User
-from app.periodo import data_local
+from app.models import Punishment, Trombadice
 
 SOBREPOSICAO = HTTPException(
     status_code=status.HTTP_400_BAD_REQUEST,
@@ -77,126 +76,6 @@ def sem_sobreposicao(
             continue
         if starts_at < outro.effective_end and outro.starts_at < ends_at:
             raise SOBREPOSICAO
-
-
-def dias_de_castigo(
-    db: Session,
-    child_id: int,
-    categoria: TrombadiceCategory,
-    dia: date,
-    ignorando: int | None = None,
-) -> tuple[int, int]:
-    """Quantos dias de castigo uma trombadice deste tipo custa neste dia, e em
-    que nível de recorrência ela cai. Devolve `(dias, nivel)`.
-
-    A conta é `base + aumento * nivel`, limitada ao teto. O nível é quantas
-    recorrências estão na conta, e ele **sobe a cada ocorrência e desce um por
-    dia limpo** - dia em que aquele tipo não aconteceu com aquele filho.
-
-    O `- 1` na contagem de dias limpos não é acidente: o dia da ocorrência
-    seguinte não é um dia limpo. Segunda e terça seguidas têm zero dias limpos
-    entre elas, e é por isso que a recorrência cresce; de segunda a sábado são
-    quatro (ter, qua, qui, sex).
-
-    Caminha sobre as anotações até `dia` inclusive, e não sobre um contador
-    guardado, pelo mesmo motivo de `is_active_at` ser calculado: contador em
-    coluna precisaria de algo rodando pra decair e ficaria errado no intervalo.
-    O volume é o de uma casa - algumas centenas de linhas por ano.
-
-    Anotação com data futura não entra: o pai registra depois do fato, então o
-    que ainda não aconteceu não pode cobrar recorrência de nada.
-
-    `ignorando` tira uma anotação da conta - é a própria, quando quem pergunta é
-    `criar_castigo_automatico` depois de gravá-la. Sem isso ela se contaria e a
-    primeira vez já sairia como recorrência. É também o que faz a previsão do
-    formulário e o castigo criado darem o mesmo número.
-    """
-    if categoria.punishment_days <= 0:
-        return 0, 0
-
-    anteriores = db.scalars(
-        select(Trombadice)
-        .where(
-            Trombadice.child_id == child_id,
-            Trombadice.category_id == categoria.id,
-            Trombadice.kind == Kind.TROMBADICE,
-        )
-        .order_by(Trombadice.occurred_at, Trombadice.id)
-    )
-
-    nivel = 0
-    anterior: date | None = None
-    for t in anteriores:
-        if t.id == ignorando:
-            continue
-        d = data_local(t.occurred_at)
-        if d > dia:
-            break
-        nivel = _decaido(nivel, anterior, d) + 1
-        anterior = d
-
-    nivel = _decaido(nivel, anterior, dia)
-    dias = categoria.punishment_days + categoria.escalation_days * nivel
-    if categoria.max_days > 0:
-        dias = min(dias, categoria.max_days)
-    return dias, nivel
-
-
-def _decaido(nivel: int, anterior: date | None, dia: date) -> int:
-    """O nível depois dos dias limpos entre `anterior` e `dia`: um a menos por
-    dia em que não aconteceu, nunca abaixo de zero."""
-    if anterior is None:
-        return nivel
-    limpos = max(0, (dia - anterior).days - 1)
-    return max(0, nivel - limpos)
-
-
-def criar_castigo_automatico(
-    db: Session, trombadice: Trombadice, autor: User
-) -> Punishment | None:
-    """O castigo que a anotação gera, já emendado no fim da fila do filho.
-
-    Devolve `None` quando não há castigo a dar: conquista (que nunca causa
-    castigo), anotação sem tipo, ou tipo que custa zero dia - que é como toda
-    instalação existente começa, até o pai preencher.
-
-    O castigo nasce com a trombadice como causa, então a regra "castigo sem
-    trombadice não existe" fica satisfeita por construção, não por validação.
-
-    Não faz `commit`: quem chama está no meio de criar a anotação, e as duas
-    coisas são um fato só - uma anotação registrada sem o castigo dela seria
-    metade do que o pai pediu.
-    """
-    if trombadice.kind is not Kind.TROMBADICE or trombadice.category is None:
-        return None
-
-    dias, nivel = dias_de_castigo(
-        db,
-        trombadice.child_id,
-        trombadice.category,
-        data_local(trombadice.occurred_at),
-        ignorando=trombadice.id,
-    )
-    if dias <= 0:
-        return None
-
-    inicio = proximo_inicio(db, trombadice.child_id, datetime.now(UTC))
-    castigo = Punishment(
-        # O nome do tipo, e não vazio: o cartão do painel usa `reason` como
-        # título e um castigo sem título seria um cartão em branco. É retrato do
-        # que o pai teria digitado, não derivação - corrigir o tipo depois não
-        # reescreve o que já foi dado.
-        reason=trombadice.category.name,
-        starts_at=inicio,
-        ends_at=inicio + timedelta(days=dias),
-        child_id=trombadice.child_id,
-        author_id=autor.id,
-        origin_trombadice_id=trombadice.id,
-        recurrence_level=nivel,
-    )
-    castigo.trombadices = [trombadice]
-    db.add(castigo)
-    return castigo
 
 
 def apagar_castigos_sem_causa(db: Session, trombadice: Trombadice) -> None:

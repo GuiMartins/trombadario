@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ChecklistRtl
-import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -37,6 +37,7 @@ import com.trombadario.ui.trombadicedetail.TrombadiceDetailScreen
 import com.trombadario.ui.trombadiceform.TrombadiceFormScreen
 import com.trombadario.ui.assuntos.AssuntosScreen
 import com.trombadario.ui.feed.FeedScreen
+import com.trombadario.ui.hoje.HojeScreen
 import com.trombadario.ui.pedidos.PedidosScreen
 import com.trombadario.ui.punishment.PunishmentScreen
 import com.trombadario.ui.report.ReportScreen
@@ -49,6 +50,7 @@ import com.trombadario.ui.users.UsersScreen
 object Routes {
     const val FEED = "feed"
     const val TASKS = "tasks"
+    const val HOJE = "hoje"
     const val PUNISHMENT = "punishment"
     const val PEDIDOS = "pedidos"
     const val ASSUNTOS = "assuntos"
@@ -78,7 +80,7 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
     val tabs = listOf(
         Tab(Routes.FEED, Icons.AutoMirrored.Filled.List, R.string.nav_feed),
         Tab(Routes.TASKS, Icons.Default.ChecklistRtl, R.string.nav_tasks),
-        Tab(Routes.PUNISHMENT, Icons.Default.Gavel, R.string.nav_punishment),
+        Tab(Routes.HOJE, Icons.Default.Timer, R.string.nav_hoje),
         Tab(Routes.PEDIDOS, Icons.Default.QuestionAnswer, R.string.nav_pedidos),
         Tab(Routes.SETTINGS, Icons.Default.Settings, R.string.nav_settings),
     )
@@ -130,8 +132,21 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
             composable(Routes.TASKS) {
                 TasksScreen(container = container, currentUser = currentUser)
             }
+            composable(Routes.HOJE) {
+                HojeScreen(
+                    container = container,
+                    currentUser = currentUser,
+                    onOpenOldPunishments = { navController.navigate(Routes.PUNISHMENT) },
+                )
+            }
+            // Fora da nav bar desde os Combinados: nada novo vira castigo em
+            // dias, e o que já existe o pai alcança pelo Hoje.
             composable(Routes.PUNISHMENT) {
-                PunishmentScreen(container = container, currentUser = currentUser)
+                PunishmentScreen(
+                    container = container,
+                    currentUser = currentUser,
+                    onBack = navController::popBackStack,
+                )
             }
             composable(Routes.PEDIDOS) {
                 PedidosScreen(container = container, currentUser = currentUser)

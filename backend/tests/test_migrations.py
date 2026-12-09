@@ -25,6 +25,7 @@ from app.models import (
     GeneralReward,
     Kind,
     Punishment,
+    ScreenPenalty,
     ScreenRules,
     Trombadice,
     TrombadiceCategory,
@@ -561,3 +562,24 @@ def test_combinados_desfaz_sem_perder_anotacao(banco_antigo: str) -> None:
         assert conexao.execute("select count(*) from trombadices").fetchone()[0] == 1
     finally:
         conexao.close()
+
+
+def test_desconto_de_tela_grava_e_le_pelo_orm(banco_antigo: str) -> None:
+    """A tabela nova chega vazia e aceita o desconto, com o dia como `Date`; e
+    a anotação existente continua lá, sem nenhum desconto inventado pra ela."""
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        assert sessao.scalars(select(ScreenPenalty)).all() == []
+        anotacao = sessao.scalars(select(Trombadice)).one()
+        sessao.add(
+            ScreenPenalty(
+                child_id=2, trombadice_id=anotacao.id, minutes=60, day=date(2026, 12, 9), author_id=1
+            )
+        )
+        sessao.commit()
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        desconto = sessao.scalars(select(ScreenPenalty)).one()
+        assert (desconto.minutes, desconto.occurrence, desconto.day) == (60, 1, date(2026, 12, 9))
+        assert desconto.counts

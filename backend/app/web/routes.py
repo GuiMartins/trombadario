@@ -10,8 +10,6 @@ from sqlalchemy import func, or_, select
 
 from app.castigos import (
     apagar_castigos_sem_causa,
-    criar_castigo_automatico,
-    dias_de_castigo,
     proximo_inicio,
     sem_sobreposicao,
 )
@@ -26,6 +24,7 @@ from app.combinados import (
     tem_premio,
 )
 from app.deps import DbSession
+from app.desconto import criar_desconto_automatico, custo, saldo_do_dia
 from app.models import (
     CONQUISTA_PADRAO,
     ROTULO_DA_CONQUISTA,
@@ -39,6 +38,7 @@ from app.models import (
     RequestKind,
     RequestStatus,
     Role,
+    ScreenPenalty,
     ScreenRules,
     SplashMessage,
     Task,
@@ -188,6 +188,8 @@ def _local_input(moment: datetime) -> str:
 # Para os formulários de edição preencherem o campo de data sem cada rota ter
 # que formatar tudo de novo antes de renderizar.
 templates.env.filters["hora_local"] = _local_input
+templates.env.filters["minutos"] = fmt_minutos
+templates.env.filters["data_curta"] = fmt_data
 
 
 def _parse_local(value: str) -> datetime:
@@ -352,20 +354,101 @@ def logout():
 
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, db: DbSession, user: AdminWeb):
+    """Hoje: o saldo de tela de cada filho e os descontos do dia, pela mesma
+    conta da API (`saldo_do_dia`)."""
     now = datetime.now(UTC)
     punishments = list(db.scalars(select(Punishment).order_by(Punishment.starts_at.desc())))
     recentes = list(
         db.scalars(select(Trombadice).order_by(Trombadice.occurred_at.desc()).limit(10))
     )
+    filhos = _children(db)
+    hoje = hoje_local()
     return _render(
         request,
         "index.html",
         user=user,
+        saldos=[(f, saldo_do_dia(db, f.id, hoje)) for f in filhos],
+        hoje=hoje,
+        # Castigo em dias ainda valendo, de antes dos Combinados. Some sozinho
+        # quando o último acabar.
         ativos=[p for p in punishments if p.is_active_at(now)],
         recentes=recentes,
-        children={c.id: c for c in _children(db)},
-        total_tarefas=len(list(db.scalars(select(Task).where(Task.is_active)))),
+        children={c.id: c for c in filhos},
     )
+
+
+# --------------------------------------------------------------------------
+# Descontos de tela
+# --------------------------------------------------------------------------
+
+
+@router.get("/descontos", response_class=HTMLResponse)
+def descontos_page(
+    request: Request,
+    db: DbSession,
+    user: AdminWeb,
+    child_id: int | None = None,
+    editar: int | None = None,
+):
+    query = select(ScreenPenalty).order_by(ScreenPenalty.day.desc(), ScreenPenalty.id.desc())
+    if child_id:
+        query = query.where(ScreenPenalty.child_id == child_id)
+    filhos = _children(db)
+    return _render(
+        request,
+        "descontos.html",
+        user=user,
+        descontos=list(db.scalars(query.limit(200))),
+        children={c.id: c for c in filhos},
+        filhos=filhos,
+        selected_child=child_id,
+        editando=editar,
+        tem_castigo_antigo=db.scalar(select(Punishment.id).limit(1)) is not None,
+    )
+
+
+def _voltar(form: dict[str, str]) -> str:
+    """Pra onde voltar depois de mexer num desconto: a página de onde veio (Hoje
+    ou Descontos), nunca um endereço de fora."""
+    destino = form.get("voltar", "")
+    return destino if destino.startswith("/") and not destino.startswith("//") else "/descontos"
+
+
+@router.post("/descontos/{penalty_id}/perdoar")
+async def desconto_perdoar(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    """Perdoar e desfazer o perdão no mesmo botão: um toque errado não pode
+    perdoar pra sempre."""
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    if desconto is not None:
+        desconto.forgiven_at = None if desconto.forgiven_at else datetime.now(UTC)
+        db.commit()
+    return _redirect(_voltar(form))
+
+
+@router.post("/descontos/{penalty_id}/editar")
+async def desconto_editar(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    minutos = _numero(form.get("minutes", ""), 0)
+    if desconto is not None and 1 <= minutos <= 1440:
+        desconto.minutes = minutos
+        try:
+            desconto.day = date.fromisoformat(form.get("day", ""))
+        except ValueError:
+            pass
+        db.commit()
+    return _redirect(_voltar(form))
+
+
+@router.post("/descontos/{penalty_id}/delete")
+async def desconto_delete(penalty_id: int, request: Request, db: DbSession, user: AdminWeb):
+    form = await _form(request)
+    desconto = db.get(ScreenPenalty, penalty_id)
+    if desconto is not None:
+        db.delete(desconto)
+        db.commit()
+    return _redirect(_voltar(form))
 
 
 # --------------------------------------------------------------------------
@@ -448,7 +531,7 @@ def trombadices_page(
     if editando is not None and editando.category is not None and editando.category not in ativos:
         do_formulario = [*ativos, editando.category]
     # O custo de cada tipo entra no rótulo da <option>: sem JavaScript nenhum, o
-    # pai lê "Mentira - 3 dias" na hora de escolher em vez de descobrir depois.
+    # pai lê "Mentir - perde 2h" na hora de escolher em vez de descobrir depois.
     filho_do_formulario = _filho_do_formulario(children, editando, child_id)
     url = _construtor_de_url(
         "/trombadices",
@@ -512,13 +595,13 @@ def _filho_do_formulario(
 def _custo_dos_tipos(
     db: DbSession, tipos: list[TrombadiceCategory], child_id: int | None
 ) -> dict[int, tuple[int, int]]:
-    """Quanto cada tipo custaria hoje para este filho: `{tipo_id: (dias, nível)}`.
+    """Quanto cada tipo custaria hoje para este filho: `{tipo_id: (minutos, vez)}`.
 
     Fica vazio sem filho escolhido - e o template então não promete nada."""
     if child_id is None:
         return {}
     dia = hoje_local()
-    return {t.id: dias_de_castigo(db, child_id, t, dia) for t in tipos}
+    return {t.id: custo(db, child_id, t, dia) for t in tipos}
 
 
 @router.get("/trombadices/tipos-select", response_class=HTMLResponse)
@@ -649,11 +732,11 @@ def trombadice_create(
         author_id=user.id,
     )
     db.add(trombadice)
-    # `flush` antes do castigo: ele guarda o id da anotação que o gerou, e a
+    # `flush` antes do desconto: ele guarda o id da anotação que o gerou, e a
     # anotação só tem id depois de ir ao banco. As duas coisas num commit só -
-    # anotação registrada sem o castigo dela seria metade do que o pai pediu.
+    # anotação registrada sem o desconto dela seria metade do que o pai pediu.
     db.flush()
-    criar_castigo_automatico(db, trombadice, user)
+    criar_desconto_automatico(db, trombadice, user)
     db.commit()
     return _redirect("/trombadices")
 
@@ -793,19 +876,7 @@ def _config_combinados(form: dict[str, str], atual: TrombadiceCategory | None) -
     }
     if config["cap_minutes"] and config["cap_minutes"] < config["first_minutes"]:
         return None
-    # Os dias de castigo saíram da tela com os Combinados, mas o castigo em dias
-    # ainda existe até o desconto de tela substituí-lo: quem mandar os campos
-    # antigos continua sendo atendido, com a mesma regra do teto.
-    dias = {
-        campo: campo_valor
-        for campo in ("punishment_days", "escalation_days", "max_days")
-        if (campo_valor := _numero(form.get(campo, ""), -1)) >= 0
-    }
-    base = dias.get("punishment_days", atual.punishment_days if atual else 0)
-    teto = dias.get("max_days", atual.max_days if atual else 0)
-    if teto and teto < base:
-        return None
-    return {**config, **dias}
+    return config
 
 
 def _nome_em_uso(db: DbSession, nome: str, ignorando: int | None = None) -> bool:

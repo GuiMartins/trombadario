@@ -536,6 +536,51 @@ class Punishment(Base):
         return self.ends_at
 
 
+class ScreenPenalty(Base):
+    """O desconto de tela que uma besteira custou - o castigo dos Combinados.
+
+    Gravado na hora em que a anotação é registrada, com os minutos e a vez já
+    decididos: mudar a escada do tipo depois só vale daqui pra frente, porque o
+    que já foi dado não se recalcula (mesmo espírito de `Punishment`). Quem
+    conserta um número errado é Corrigir.
+
+    **Perdoar** é `forgiven_at`, e não apagar: o desconto valeu e foi tirado,
+    e o histórico mostra os dois - o mesmo que Encerrar é pro castigo. Apagar é
+    pro desconto que não devia existir.
+
+    `trombadice_id` é CASCADE: sem a anotação o desconto seria um castigo solto,
+    que "castigo sem trombadice não existe" proíbe. A tabela é nova, então a FK
+    nasce no `create_table` e não esbarra na armadilha do modo batch descrita em
+    `Punishment.origin_trombadice_id`. **Mas a armadilha passa a valer pela
+    `trombadices`**: uma migration em modo batch nela dispararia este CASCADE e
+    apagaria todos os descontos.
+    """
+
+    __tablename__ = "screen_penalties"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    trombadice_id: Mapped[int] = mapped_column(
+        ForeignKey("trombadices.id", ondelete="CASCADE"), index=True
+    )
+    minutes: Mapped[int] = mapped_column()
+    # A vez daquela besteira (1ª, 2ª...) no momento em que foi registrada.
+    occurrence: Mapped[int] = mapped_column(default=1)
+    # O dia em que o desconto sai do saldo. Dia e não instante, pelo mesmo motivo
+    # de `User.birth_date`: saldo de tela é do dia.
+    day: Mapped[date] = mapped_column(Date, index=True)
+    forgiven_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+    trombadice: Mapped["Trombadice"] = relationship()
+
+    @property
+    def counts(self) -> bool:
+        return self.forgiven_at is None
+
+
 class ServerIdentity(Base):
     """Single row. The UUID is what the app pairs with on first setup, so that
     "the server answered" can't be satisfied by some unrelated service that

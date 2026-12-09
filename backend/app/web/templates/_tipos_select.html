@@ -1,4 +1,4 @@
-{# O seletor de tipo de trombadice, com o custo de castigo no próprio rótulo.
+{# O seletor de tipo de trombadice, com o desconto de tela no próprio rótulo.
 
    Fica num parcial porque o custo é **por filho** - a recorrência é de cada
    criança -, então trocar "De quem" tem que trocar os rótulos. A página inclui
@@ -15,15 +15,13 @@
        mudança de filho: recarregar não pode desfazer o que o pai já escolheu. #}
     <option value="{{ t.id }}" {% if (editando.category_id if editando else escolhido) == t.id %}selected{% endif %}>
       {{- t.name }}{% if not t.is_active %} (desativado){% endif %}
-      {%- if custo and custo[0] %} — {{ custo[0] }} dia{{ 's' if custo[0] != 1 else '' }} de castigo
-        {%- if custo[1] %} ({{ custo[1] + 1 }}ª vez seguida){% endif %}
-      {%- endif %}
+      {%- if custo and custo[0] %} — perde {{ custo[0] | minutos }} ({{ custo[1] }}ª vez){% endif %}
     </option>
     {% endfor %}
   </select>
   <p class="sub">
-    Os dias saem do que está cadastrado em <a href="/combinados">Combinados</a>. Onde não
-    aparece nada, aquele tipo não gera castigo.
+    O desconto sai do que está cadastrado em <a href="/combinados">Combinados</a>. Onde não
+    aparece nada, aquele tipo não desconta tela.
   </p>
   {% else %}
   <div class="aviso">Nenhum tipo cadastrado. Crie os tipos em <a href="/combinados">Combinados</a> antes de registrar uma trombadice.</div>

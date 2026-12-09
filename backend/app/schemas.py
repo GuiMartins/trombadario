@@ -100,11 +100,6 @@ class TrombadiceCategoryOut(BaseModel):
     position: int
     is_active: bool
     created_at: datetime
-    # Quanto este tipo custa de castigo. Zero em `punishment_days` = não gera
-    # castigo; zero em `max_days` = sem teto (ver models.TrombadiceCategory).
-    punishment_days: int = 0
-    escalation_days: int = 0
-    max_days: int = 0
     # Os Combinados: a escada de minutos de tela e o prêmio (ver
     # models.TrombadiceCategory). `ladder` é a escada já calculada, um número por
     # degrau, para nenhum cliente refazer a conta - nem errar o teto.
@@ -122,26 +117,24 @@ class TrombadiceCategoryOut(BaseModel):
     # **antes** do toque, não depois do erro.
     em_uso: int = 0
     # O que uma anotação deste tipo custaria **agora**, para o filho que a tela
-    # perguntou: dias e nível de recorrência. Só vem quando quem lista passa
+    # perguntou: minutos de tela e que vez seria. Só vem quando quem lista passa
     # `child_id`; nulo diz "não perguntei", não "custa zero".
     #
     # Viaja na própria lista de tipos, e não numa rota de previsão à parte,
     # porque é a requisição que o formulário de anotação já faz - e porque
-    # traduzir recorrência em dias é conta de servidor, como toda data aqui.
-    previsao_dias: int | None = None
-    previsao_nivel: int | None = None
+    # contar a vez é conta de servidor, como toda data aqui.
+    previsao_minutos: int | None = None
+    previsao_vez: int | None = None
 
 
 class _ConfiguracaoDeCastigo(BaseModel):
-    """Os três números que o pai define uma vez por tipo.
+    """O que o pai define uma vez por tipo: a escada e o prêmio.
 
     Zero desliga cada um (nada de coluna nula - ver models.TrombadiceCategory).
-    O teto de 365 é sanidade de dedo torto, não regra de criação.
+    Os dias de castigo antigos continuam no banco e saíram daqui: nada mais gera
+    castigo em dias.
     """
 
-    punishment_days: int = Field(default=0, ge=0, le=365)
-    escalation_days: int = Field(default=0, ge=0, le=365)
-    max_days: int = Field(default=0, ge=0, le=365)
     # Minutos de tela. O teto de um dia inteiro (1440) é sanidade de dedo torto.
     first_minutes: int = Field(default=0, ge=0, le=1440)
     step_minutes: int = Field(default=0, ge=0, le=1440)
@@ -164,9 +157,6 @@ class TrombadiceCategoryUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     position: int | None = Field(default=None, ge=0, le=999)
     is_active: bool | None = None
-    punishment_days: int | None = Field(default=None, ge=0, le=365)
-    escalation_days: int | None = Field(default=None, ge=0, le=365)
-    max_days: int | None = Field(default=None, ge=0, le=365)
     first_minutes: int | None = Field(default=None, ge=0, le=1440)
     step_minutes: int | None = Field(default=None, ge=0, le=1440)
     steps: int | None = Field(default=None, ge=1, le=10)
@@ -513,8 +503,12 @@ class Report(BaseModel):
     media_por_dia_com_registro: float
     dia_mais_pesado: Contagem | None
 
+    # Os castigos em dias são história: nada novo os cria, mas o relatório de um
+    # período antigo continua contando o que foi dado nele.
     castigos_no_periodo: int
     dias_de_castigo: float
+    descontos_no_periodo: int = 0
+    minutos_descontados: int = 0
     maior_sequencia_limpa: int
     nao_vistas: int
 
@@ -557,6 +551,9 @@ class UnseenCounts(BaseModel):
     # não daria informação nova nenhuma - e são notificações do mesmo canal, com
     # o mesmo som, porque é o mesmo fato.
     assuntos_novos: int = 0
+    # Desconto de tela de hoje que o filho ainda não viu. Canal próprio
+    # (`desconto_v1`), como todo tipo.
+    descontos_novos: int = 0
 
 
 class SplashMessageOut(BaseModel):
@@ -662,3 +659,50 @@ class AssuntoConversa(BaseModel):
 
     talked: bool = True
     note: str = Field(default="", max_length=2000)
+
+
+class ScreenPenaltyOut(BaseModel):
+    """Um desconto de tela, já com o que a tela precisa para nomeá-lo."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    child_id: int
+    trombadice_id: int
+    minutes: int
+    occurrence: int
+    day: date
+    forgiven_at: datetime | None
+    seen_at: datetime | None
+    created_at: datetime
+    # O título da anotação que causou o desconto ("Mentir"), pra lista não
+    # precisar de um GET por desconto.
+    title: str = ""
+
+
+class ScreenPenaltyUpdate(BaseModel):
+    """Corrigir (minutos, dia) e perdoar/desfazer o perdão (`forgiven`)."""
+
+    minutes: int | None = Field(default=None, ge=1, le=1440)
+    day: date | None = None
+    forgiven: bool | None = None
+
+
+class HojeOut(BaseModel):
+    """O saldo de tela de um filho num dia (ver `app/desconto.Saldo`)."""
+
+    child_id: int
+    day: date
+    configured: bool
+    game_base: int
+    phone_base: int
+    bonus: int
+    deducted_today: int
+    carried_in: int
+    carried_out: int
+    lost: int
+    game_left: int
+    phone_left: int
+    bonus_left: int
+    total_left: int
+    penalties: list[ScreenPenaltyOut]

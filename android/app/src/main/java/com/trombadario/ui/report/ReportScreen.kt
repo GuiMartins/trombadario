@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trombadario.AppContainer
 import com.trombadario.R
 import com.trombadario.data.remote.ContagemDto
+import com.trombadario.ui.components.formatMinutos
 import com.trombadario.ui.components.AdaptiveScreen
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
@@ -135,7 +136,7 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                             dados.maiorSequenciaLimpa.toString() to R.string.report_sequencia_limpa,
                             dados.diasComRegistro.toString() to R.string.report_dias_com_registro,
                             dados.mediaPorDiaComRegistro.toString() to R.string.report_media,
-                            dados.diasDeCastigo.toString() to R.string.report_dias_castigo,
+                            formatMinutos(dados.minutosDescontados) to R.string.report_minutos_descontados,
                             dados.naoVistas.toString() to R.string.report_nao_vistas,
                             // Contada à parte: somar coisa boa com coisa ruim
                             // daria um número que não responde nenhuma das duas

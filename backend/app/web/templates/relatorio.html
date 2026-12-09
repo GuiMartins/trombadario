@@ -56,9 +56,16 @@
     <span>por dia, nos dias em que teve</span>
   </div>
   <div class="numero">
+    <strong>{{ dados.minutos_descontados | minutos if dados.minutos_descontados else '0' }}</strong>
+    <span>de tela descontados ({{ dados.descontos_no_periodo }} desconto{{ 's' if dados.descontos_no_periodo != 1 else '' }})</span>
+  </div>
+  {# Castigo em dias é de antes dos Combinados: só aparece no período que teve. #}
+  {% if dados.dias_de_castigo %}
+  <div class="numero">
     <strong>{{ dados.dias_de_castigo }}</strong>
     <span>dias de castigo cumpridos</span>
   </div>
+  {% endif %}
   <div class="numero {% if dados.nao_vistas %}alerta{% endif %}">
     <strong>{{ dados.nao_vistas }}</strong>
     <span>que o filho ainda não viu</span>

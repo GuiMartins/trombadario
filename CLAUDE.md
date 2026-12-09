@@ -463,6 +463,12 @@ responder.
 
 ### O tipo de trombadice diz quanto custa de castigo
 
+> **Histórico desde 09/12/2026.** Os Combinados trocaram os dias de castigo por
+> minutos de tela (ver "Desconto de tela", abaixo): `dias_de_castigo` e
+> `criar_castigo_automatico` saíram do código, e as três colunas `*_days`
+> ficaram só no banco, sem API nem tela. O que segue explica os castigos em dias
+> que já estão lá.
+
 Era a conta que o pai mais fazia, e fazia no olho: a segunda mentira da semana
 podia sair com o mesmo um dia da primeira ou com cinco, conforme o dia. A decisão
 saiu do caso a caso e foi pro **tipo**, uma vez — três números em
@@ -720,8 +726,44 @@ manda a escada pronta no `ladder` do tipo: nenhum cliente refaz a conta.
   uso do celular nem do videogame: o Trombadário diz quanto ele **deveria** ter,
   a partir das regras e do que foi registrado.
 - **Os dias de castigo continuam no banco**: castigo antigo foi dado com eles, e
-  o que já foi dado não se recalcula. Até o desconto de tela substituir o castigo
-  em dias, o painel ainda aceita os campos antigos no POST (sem mostrá-los).
+  o que já foi dado não se recalcula. Saíram da API e das telas.
+
+### Desconto de tela: a besteira custa minutos, e o saldo é calculado
+
+`models.ScreenPenalty`, `app/desconto.py`. Registrar a anotação grava o desconto
+(`criar_desconto_automatico`), no mesmo commit, pela API e pelo painel —
+exatamente onde antes nascia o castigo em dias, que **não nasce mais**.
+
+- **A vez** (`vez_da_besteira`) caminha as anotações daquele filho e tipo: sobe a
+  cada repetição e volta pra 1 depois de `reset_days` dias limpos no meio (sete
+  dias limpos zeram, seis não). Não conta anotação futura, nem de antes do
+  `since` da regra de tela, nem a própria (`ignorando=`, o mesmo cuidado de
+  antes). Os minutos saem de `minutos_da_vez`.
+- **Os minutos e a vez são gravados**, não recalculados: mudar a escada só vale
+  daqui pra frente. Quem conserta é Corrigir.
+- **O desconto cai no dia em que é registrado** (ou no da besteira, se for
+  futura). Se valesse no dia da besteira, a mentira de ontem anotada hoje não
+  custaria nada — ontem já passou. Mesma lógica do castigo em dias, que começava
+  agora.
+- **Perdoar, corrigir, excluir**: as três de sempre, nos dois lugares. Perdoar é
+  `forgiven_at` (com Desfazer), corrigir mexe em minutos e dia, excluir apaga.
+- **O saldo** (`saldo_do_dia`) é calculado na leitura: base do dia (videogame +
+  celular) menos os descontos do dia e o que veio de ontem, tirando primeiro de
+  onde a regra manda, depois do outro, e do bônus por último. O que não coube
+  passa pro dia seguinte até `carry_max_days` dias seguidos zerados; o resto cai.
+  Por isso a conta caminha desde o primeiro desconto, e não olha só o dia.
+- **O filho só vê o de hoje**, cortado no servidor como o castigo: `/api/hoje`
+  ignora `dia` e `child_id` vindos dele, e `/api/screen-penalties` devolve só os
+  de hoje que valem. Os dois carimbam `seen_at`, como toda leitura do filho.
+  `/api/unseen` conta `descontos_novos` (só de hoje), com canal próprio
+  `desconto_v1`.
+- **`trombadice_id` é CASCADE**, numa tabela nova — sem a armadilha do modo batch.
+  Mas a armadilha passa a valer **pela `trombadices`**: uma migration em modo
+  batch nela apagaria todos os descontos.
+- **Castigo em dias continua lendo e escrevendo pela API** (APK antigo, e o pai
+  pode corrigir/excluir o que já existe), mas sai de vista: a aba Castigo virou
+  **Hoje** no app, e no painel `/` virou Hoje e "Castigos" virou "Descontos". Os
+  castigos antigos ficam a um link dali (só pro pai).
 
 ### Editar o que já foi cadastrado
 
@@ -1021,19 +1063,19 @@ construção deixava o feed desatualizado depois de cadastrar, editar ou excluir
 
 ### Nav bar cheia; o que não coube mora em Configurações
 
-Anotações · Tarefas · Castigo · Pedidos · Ajustes, iguais pros dois papéis — o
+Anotações · Tarefas · Hoje · Pedidos · Ajustes, iguais pros dois papéis — o
 que muda é o conteúdo, não a estrutura. **Cinco é o teto do `NavigationBar` do
 Material3**, e já é apertado num celular estreito, então tudo o que veio depois
 entra como item dentro de Configurações: Contas, Frases, **Combinados** (os
 tipos de trombadice com o que custam e premiam), Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
 alcançam).
 
-A tela de **Castigo do filho** existe pra responder uma coisa só, e responde
-grande: ícone, "Você está de castigo" e até quando — ou "Você não está de
-castigo". `is_active` vem calculado do servidor; o relógio do celular não decide
-isso. Ela lê `/current` e só isso — sem histórico e sem fila, pelo motivo que
-está em "O filho só vê o castigo que está valendo". A lista do pai é que tem os
-três blocos: valendo agora, na fila e histórico.
+A aba **Hoje** responde uma coisa só, e responde grande: quanto de tela sobrou
+hoje, e de onde (videogame, celular, bônus, o que veio de ontem). Embaixo, os
+descontos do dia. O número vem pronto de `/api/hoje` — o app não soma nada. O
+filho vê sem botão nenhum; o pai escolhe o filho, perdoa, corrige e exclui, e
+alcança dali a antiga tela de Castigo (`PunishmentScreen`, agora fora da nav
+bar), que continua com valendo agora, fila e histórico dos castigos em dias.
 
 ### i18n: só português
 

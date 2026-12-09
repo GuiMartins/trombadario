@@ -3,8 +3,9 @@ from datetime import date
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import or_, select
 
-from app.castigos import apagar_castigos_sem_causa, criar_castigo_automatico
+from app.castigos import apagar_castigos_sem_causa
 from app.deps import AdminUser, CurrentUser, DbSession
+from app.desconto import criar_desconto_automatico
 from app.models import ConquistaCategory, Kind, Role, Task, Trombadice, TrombadiceCategory, User
 from app.periodo import data_local, intervalo
 from app.schemas import DatasComRegistro, TrombadiceCreate, TrombadiceOut, TrombadiceUpdate
@@ -208,11 +209,11 @@ def create_trombadice(payload: TrombadiceCreate, admin: AdminUser, db: DbSession
         author_id=admin.id,
     )
     db.add(trombadice)
-    # `flush` antes do castigo: ele guarda o id da anotação que o gerou, e a
+    # `flush` antes do desconto: ele guarda o id da anotação que o gerou, e a
     # anotação só tem id depois de ir ao banco. Um commit só para as duas coisas
-    # - registrar a anotação sem o castigo dela seria metade do fato.
+    # - registrar a anotação sem o desconto dela seria metade do fato.
     db.flush()
-    criar_castigo_automatico(db, trombadice, admin)
+    criar_desconto_automatico(db, trombadice, admin)
     db.commit()
     db.refresh(trombadice)
     return trombadice
@@ -224,9 +225,9 @@ def update_trombadice(
 ) -> Trombadice:
     """Corrigir o que já foi cadastrado.
 
-    **Não recalcula o castigo que a anotação gerou.** Corrigir o tipo ou a data
-    não pode reescrever um castigo que a criança já pode ter visto - o caminho
-    pra isso é Corrigir o castigo, que existe justamente pra quando o que foi
+    **Não recalcula o desconto que a anotação gerou.** Corrigir o tipo ou a data
+    não pode reescrever um desconto que a criança já pode ter visto - o caminho
+    pra isso é Corrigir o desconto, que existe justamente pra quando o que foi
     digitado estava errado. Mesmo espírito de `ends_at` sobreviver a Encerrar."""
     trombadice = _get_or_404(db, trombadice_id)
     data = payload.model_dump(exclude_unset=True)
@@ -263,7 +264,9 @@ def update_trombadice(
 
 @router.delete("/{trombadice_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_trombadice(trombadice_id: int, admin: AdminUser, db: DbSession) -> None:
-    """Apagar a anotação leva o castigo que ela gerou.
+    """Apagar a anotação leva o desconto e o castigo que ela gerou.
+
+    O desconto cai pela FK (CASCADE): ele não tem como apontar outra causa.
 
     O castigo só existia por causa dela; sem a causa ele viraria um castigo
     solto, que é o que "castigo sem trombadice não existe" proíbe. Vale também

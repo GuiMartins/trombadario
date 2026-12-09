@@ -12,11 +12,11 @@
 <header class="topo">
   <span class="marca">Trombadário</span>
   <nav>
-    <a href="/" {% if pagina == 'painel' %}class="ativo"{% endif %}>Painel</a>
+    <a href="/" {% if pagina == 'painel' %}class="ativo"{% endif %}>Hoje</a>
     <a href="/trombadices" {% if pagina == 'trombadices' %}class="ativo"{% endif %}>Anotações</a>
     <a href="/combinados" {% if pagina == 'combinados' %}class="ativo"{% endif %}>Combinados</a>
     <a href="/tarefas" {% if pagina == 'tarefas' %}class="ativo"{% endif %}>Tarefas</a>
-    <a href="/castigos" {% if pagina == 'castigos' %}class="ativo"{% endif %}>Castigos</a>
+    <a href="/descontos" {% if pagina in ('descontos', 'castigos') %}class="ativo"{% endif %}>Descontos</a>
     <a href="/pedidos" {% if pagina == 'pedidos' %}class="ativo"{% endif %}>Pedidos</a>
     <a href="/assuntos" {% if pagina == 'assuntos' %}class="ativo"{% endif %}>Assuntos</a>
     <a href="/relatorio" {% if pagina == 'relatorio' %}class="ativo"{% endif %}>Relatório</a>

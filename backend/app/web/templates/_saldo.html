@@ -1,0 +1,34 @@
+{# O saldo de tela de um filho num dia, e os descontos dele. Usado pelo Hoje.
+   `voltar` diz pra onde os botões devolvem a página. #}
+<div class="cartao">
+  <p class="titulo">{{ filho.display_name }}</p>
+  {% if not saldo.configured %}
+    <p class="sub">
+      Tempo de tela ainda não preenchido. Sem ele não dá pra calcular o saldo —
+      preencha em <a href="/combinados#tela">Combinados</a>.
+    </p>
+  {% else %}
+    <p class="saldo-total">{{ saldo.total_left | minutos if saldo.total_left else 'sem tela' }}</p>
+    <p class="sub">
+      videogame {{ saldo.game_left | minutos }} de {{ saldo.game_base | minutos }} ·
+      celular {{ saldo.phone_left | minutos }} de {{ saldo.phone_base | minutos }}
+      {% if saldo.bonus %}· bônus {{ saldo.bonus_left | minutos }} de {{ saldo.bonus | minutos }}{% endif %}
+    </p>
+    {% if saldo.carried_in %}<p class="sub">Veio de ontem: −{{ saldo.carried_in | minutos }}</p>{% endif %}
+    {% if saldo.carried_out %}<p class="sub">Passa pra amanhã: −{{ saldo.carried_out | minutos }}</p>{% endif %}
+    {% if saldo.lost %}<p class="sub">Não coube e caiu (limite de dias seguidos): {{ saldo.lost | minutos }}</p>{% endif %}
+  {% endif %}
+
+  {% for d in saldo.penalties %}
+  <div class="linha desconto{% if d.forgiven_at %} perdoado{% endif %}">
+    <div class="cresce">
+      <span class="etiqueta {{ 'fim' if d.forgiven_at else 'ativo' }}">−{{ d.minutes | minutos }}</span>
+      {{ d.trombadice.display_title }} <span class="sub">({{ d.occurrence }}ª vez{% if d.forgiven_at %}, perdoado{% endif %})</span>
+    </div>
+    <form method="post" action="/descontos/{{ d.id }}/perdoar">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="mini secundario">{{ 'Desfazer perdão' if d.forgiven_at else 'Perdoar' }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>

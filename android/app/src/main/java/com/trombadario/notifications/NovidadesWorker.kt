@@ -189,6 +189,14 @@ class NovidadesWorker(
                     som = R.raw.som_assunto,
                     texto = R.plurals.notificacao_assunto,
                 )
+
+                Novidade.DESCONTO -> Canal(
+                    id = "desconto_v1",
+                    nome = R.string.canal_desconto,
+                    descricao = R.string.canal_desconto_descricao,
+                    som = R.raw.som_desconto,
+                    texto = R.plurals.notificacao_desconto,
+                )
             }
         }
     }

@@ -19,6 +19,7 @@ from app.routers import (
     pedidos,
     punishments,
     reports,
+    screen_penalties,
     screen_rules,
     setup,
     splash_messages,
@@ -88,6 +89,7 @@ app.include_router(birthday.router)
 app.include_router(auth.router)
 app.include_router(trombadice_categories.router)
 app.include_router(screen_rules.router)
+app.include_router(screen_penalties.router)
 app.include_router(general_rewards.router)
 app.include_router(trombadices.router)
 app.include_router(tasks.router)
