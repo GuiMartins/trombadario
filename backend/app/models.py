@@ -581,6 +581,57 @@ class ScreenPenalty(Base):
         return self.forgiven_at is None
 
 
+class EarnedReward(Base):
+    """Um prêmio que o filho ganhou: N semanas sem uma besteira (ou sem nenhuma).
+
+    O progresso é calculado (`app/premios.py`); o prêmio **atingido** é gravado,
+    na primeira leitura que o vê, com os minutos e o texto daquele momento. Mesma
+    regra de sempre: o que já foi dado não se recalcula. Uma besteira anotada
+    depois com data antiga não tira de volta o prêmio que ele já viu, e mudar o
+    prêmio do tipo só vale pro próximo.
+
+    `origin` diz de onde veio (`tipo:<id>` ou `geral:<id>`) e, com `reached_on`,
+    é a chave que torna a gravação idempotente - duas leituras ao mesmo tempo
+    não dão o prêmio duas vezes. `name` é o retrato do nome ("Mentir", ou vazio
+    no geral), pelo mesmo motivo do `reason` do castigo automático: renomear o
+    tipo depois não reescreve o que foi ganho.
+
+    Sem FK pro tipo de propósito: a origem é texto, e um prêmio ganho continua
+    existindo mesmo que o tipo seja apagado.
+    """
+
+    __tablename__ = "earned_rewards"
+    __table_args__ = (UniqueConstraint("child_id", "origin", "reached_on"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    origin: Mapped[str] = mapped_column(String(30))
+    name: Mapped[str] = mapped_column(String(60), default="")
+    reached_on: Mapped[date] = mapped_column(Date)
+    weeks: Mapped[int] = mapped_column()
+    minutes: Mapped[int] = mapped_column(default=0)
+    text: Mapped[str] = mapped_column(String(120), default="")
+    # Prêmio que não é tela (o iFood) é entregue pelo pai, fora do app; este é o
+    # carimbo de que foi. Prêmio só de minutos não precisa: ele entra sozinho no
+    # saldo do fim de semana.
+    delivered_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    # Anulado pelo pai: semanas "limpas" que só foram limpas porque ninguém
+    # registrou nada. Anular e não apagar, porque apagado ele seria gravado de
+    # novo na próxima leitura - a conta continuaria dizendo que foi ganho. Não
+    # entra no bônus nem na lista de "a entregar".
+    canceled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_utcnow)
+
+    @property
+    def counts(self) -> bool:
+        return self.canceled_at is None
+
+    @property
+    def is_general(self) -> bool:
+        return self.origin.startswith("geral:")
+
+
 class ServerIdentity(Base):
     """Single row. The UUID is what the app pairs with on first setup, so that
     "the server answered" can't be satisfied by some unrelated service that

@@ -85,6 +85,7 @@ class NotificationBaselineTest {
             decisoesNovas = 5,
             assuntosNovos = 6,
             descontosNovos = 7,
+            premiosNovos = 8,
         )
 
         assertEquals(1, fresh.contagemDe(Novidade.PEDIDO))
@@ -94,6 +95,7 @@ class NotificationBaselineTest {
         assertEquals(5, fresh.contagemDe(Novidade.DECISAO))
         assertEquals(6, fresh.contagemDe(Novidade.ASSUNTO))
         assertEquals(7, fresh.contagemDe(Novidade.DESCONTO))
+        assertEquals(8, fresh.contagemDe(Novidade.PREMIO))
     }
 
     @Test

@@ -765,6 +765,38 @@ exatamente onde antes nascia o castigo em dias, que **não nasce mais**.
   **Hoje** no app, e no painel `/` virou Hoje e "Castigos" virou "Descontos". Os
   castigos antigos ficam a um link dali (só pro pai).
 
+### Prêmios: o progresso é calculado, o prêmio ganho é gravado
+
+`app/premios.py`, `models.EarnedReward`. Cada tipo com prêmio (e cada prêmio
+geral) conta dias limpos desde o `since` da regra de tela; a cada bloco de
+`reward_weeks` semanas sem aquilo, ele ganha.
+
+- **Todo trecho limpo vale, não só o último.** Os blocos que fecharam entre uma
+  besteira e outra contam, mesmo que ninguém tenha aberto o app no dia (ou o
+  servidor estivesse fora — que foi o caso, sete semanas parado).
+- **O progresso é calculado; o prêmio atingido é gravado** na primeira leitura
+  que o vê (`registrar_premios`, chamado por `/api/premios`, `/api/hoje` e o Hoje
+  do painel). É escrita dentro de leitura, como o `visto`, e idempotente pela
+  `UniqueConstraint(child_id, origin, reached_on)`. Gravado com minutos, texto e
+  nome daquele momento: besteira anotada depois com data antiga **não tira de
+  volta** o prêmio, e mudar o prêmio do tipo só vale pro próximo.
+- **Anular, não apagar.** Apagado, a próxima leitura gravaria de novo — a conta
+  continuaria dizendo que foi ganho. `canceled_at` (com Desfazer) tira do bônus e
+  da lista de "a entregar".
+- **Entregue** (`delivered_at`, com Desfazer) é só pro prêmio que não é tela
+  (o iFood): o de minutos entra sozinho no saldo. Os não entregues aparecem
+  sempre pro pai, por mais velhos que sejam.
+- **O bônus de tela vale no 1º fim de semana depois de ganho**
+  (`bonus_do_dia`): até `weekend_bonus_cap` por dia, sábado primeiro, o que não
+  coube no sábado vai pro domingo e o resto se perde. Ganho no domingo vale só o
+  domingo. No saldo ele é o último a ser comido pelo desconto.
+- **`since` em branco vira hoje** (API, painel e import): sem começo, a conta
+  partiria da criação da conta e despejaria meses de prêmio.
+- **`premios_novos` só conta o que já foi gravado**: o poller não grava nada,
+  então o aviso (`premio_v1`, som próprio) sai na passada seguinte a alguém abrir
+  o Hoje. Abrir a lista carimba visto em **todos** os não vistos, não só nos que
+  couberam nela — senão um prêmio velho ficaria "novo" pra sempre.
+
 ### Editar o que já foi cadastrado
 
 Só o pai, e isso não é botão escondido: todo `PATCH` da API exige `AdminUser` e

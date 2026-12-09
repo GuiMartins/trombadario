@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import GeneralReward, Role, ScreenRules, TrombadiceCategory, User
+from app.periodo import hoje_local
 from app.schemas import GeneralRewardCreate, ScreenRulesIn, TrombadiceCategoryCreate
 
 
@@ -117,6 +118,7 @@ def importar(db: Session, dados: Arquivo) -> list[str]:
         db.add(regras)
     for campo, valor in dados.tela.model_dump().items():
         setattr(regras, campo, valor)
+    regras.since = dados.tela.since or hoje_local()
     feito.append(f"regra de tela: {filho.display_name}")
 
     db.execute(delete(GeneralReward))

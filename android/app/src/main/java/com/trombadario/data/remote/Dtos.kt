@@ -31,6 +31,8 @@ data class UnseenCountsDto(
     @SerialName("assuntos_novos") val assuntosNovos: Int = 0,
     // Desconto de tela de hoje que o filho ainda não viu.
     @SerialName("descontos_novos") val descontosNovos: Int = 0,
+    // Prêmio atingido que o filho ainda não viu.
+    @SerialName("premios_novos") val premiosNovos: Int = 0,
 )
 
 @Serializable
@@ -699,4 +701,49 @@ data class HojeDto(
     @SerialName("bonus_left") val bonusLeft: Int = 0,
     @SerialName("total_left") val totalLeft: Int = 0,
     val penalties: List<ScreenPenaltyDto> = emptyList(),
+)
+
+/** Um prêmio ganho (ver `EarnedReward` no servidor). `name` vazio = o geral. */
+@Serializable
+data class EarnedRewardDto(
+    val id: Int,
+    @SerialName("child_id") val childId: Int,
+    val origin: String = "",
+    val name: String = "",
+    @SerialName("reached_on") val reachedOn: String,
+    val weeks: Int = 1,
+    val minutes: Int = 0,
+    val text: String = "",
+    @SerialName("delivered_at") val deliveredAt: String? = null,
+    @SerialName("canceled_at") val canceledAt: String? = null,
+    @SerialName("seen_at") val seenAt: String? = null,
+    @SerialName("is_general") val isGeneral: Boolean = false,
+)
+
+/** Entregar e anular, com volta. Nulo é "não mexe". */
+@Serializable
+data class EarnedRewardUpdateDto(
+    val delivered: Boolean? = null,
+    val canceled: Boolean? = null,
+)
+
+/** Quanto falta pra um prêmio, já calculado pelo servidor. */
+@Serializable
+data class PremioProgressoDto(
+    val origin: String,
+    val name: String = "",
+    val weeks: Int = 1,
+    val minutes: Int = 0,
+    val text: String = "",
+    @SerialName("clean_since") val cleanSince: String,
+    @SerialName("next_on") val nextOn: String,
+    @SerialName("days_clean") val daysClean: Int = 0,
+    @SerialName("days_left") val daysLeft: Int = 0,
+)
+
+@Serializable
+data class PremiosDto(
+    @SerialName("child_id") val childId: Int,
+    val progress: List<PremioProgressoDto> = emptyList(),
+    val earned: List<EarnedRewardDto> = emptyList(),
 )

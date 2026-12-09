@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.trombadario.AppContainer
 import com.trombadario.R
 import com.trombadario.data.ApiResult
+import com.trombadario.data.remote.EarnedRewardDto
+import com.trombadario.data.remote.EarnedRewardUpdateDto
 import com.trombadario.data.remote.HojeDto
+import com.trombadario.data.remote.PremiosDto
 import com.trombadario.data.remote.ScreenPenaltyDto
 import com.trombadario.data.remote.ScreenPenaltyUpdateDto
 import com.trombadario.data.remote.UserDto
@@ -28,6 +31,8 @@ data class HojeState(
     val children: List<UserDto> = emptyList(),
     val selectedChildId: Int? = null,
     val hoje: HojeDto? = null,
+    /** Nulo enquanto não chegou, ou num servidor sem prêmios: a seção some. */
+    val premios: PremiosDto? = null,
     val editor: DescontoEditor? = null,
     val confirmingDeleteOf: ScreenPenaltyDto? = null,
     @StringRes val error: Int? = null,
@@ -62,11 +67,18 @@ class HojeViewModel(
                     return@launch
                 }
             }
+            // Prêmios primeiro: `/api/premios` e `/api/hoje` gravam os prêmios
+            // atingidos, e o bônus do fim de semana sai deles.
+            val premios = (container.repository.premios(filho) as? ApiResult.Success)?.data
             val resultado = container.repository.hoje(filho)
             _state.update {
                 when (resultado) {
                     is ApiResult.Success -> it.copy(
-                        loading = false, refreshing = false, hoje = resultado.data, error = null,
+                        loading = false,
+                        refreshing = false,
+                        hoje = resultado.data,
+                        premios = premios,
+                        error = null,
                     )
                     is ApiResult.NotFound -> it.copy(
                         loading = false, refreshing = false, error = R.string.hoje_servidor_antigo,
@@ -79,13 +91,28 @@ class HojeViewModel(
 
     fun selectChild(childId: Int) {
         if (childId == _state.value.selectedChildId) return
-        _state.update { it.copy(selectedChildId = childId, hoje = null) }
+        _state.update { it.copy(selectedChildId = childId, hoje = null, premios = null) }
         load()
     }
 
     fun toggleForgiven(desconto: ScreenPenaltyDto) = atualizar(
         desconto.id, ScreenPenaltyUpdateDto(forgiven = desconto.forgivenAt == null),
     )
+
+    fun toggleDelivered(premio: EarnedRewardDto) = atualizarPremio(
+        premio.id, EarnedRewardUpdateDto(delivered = premio.deliveredAt == null),
+    )
+
+    fun toggleCanceled(premio: EarnedRewardDto) = atualizarPremio(
+        premio.id, EarnedRewardUpdateDto(canceled = premio.canceledAt == null),
+    )
+
+    private fun atualizarPremio(id: Int, update: EarnedRewardUpdateDto) {
+        viewModelScope.launch {
+            container.repository.updateEarnedReward(id, update)
+            load(isRefresh = true)
+        }
+    }
 
     fun startEdit(desconto: ScreenPenaltyDto) = _state.update {
         it.copy(

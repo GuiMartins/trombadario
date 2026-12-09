@@ -65,6 +65,12 @@ SONS: dict[str, dict] = {
     # Desconto de tela: três notas descendo, curtas - menos pesado que o castigo
     # em dias (que era o grave longo), porque é coisa de um dia só.
     "som_desconto": {"notas": [(392.0, 0.12), (329.63, 0.12), (261.63, 0.30)], "timbre": SUAVE},
+    # Prêmio: arpejo subindo até a oitava, um degrau acima da conquista - é a
+    # recompensa por semanas, a melhor notícia que o app dá.
+    "som_premio": {
+        "notas": [(523.25, 0.11), (659.25, 0.11), (784.0, 0.11), (1046.5, 0.40)],
+        "timbre": SINETA,
+    },
 }
 
 ATAQUE = 0.006  # rampa de entrada; sem ela cada nota começa com um clique.

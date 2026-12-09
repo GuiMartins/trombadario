@@ -22,6 +22,7 @@ from alembic import command
 from alembic.config import Config
 from app.models import (
     ConquistaCategory,
+    EarnedReward,
     GeneralReward,
     Kind,
     Punishment,
@@ -583,3 +584,20 @@ def test_desconto_de_tela_grava_e_le_pelo_orm(banco_antigo: str) -> None:
         desconto = sessao.scalars(select(ScreenPenalty)).one()
         assert (desconto.minutes, desconto.occurrence, desconto.day) == (60, 1, date(2026, 12, 9))
         assert desconto.counts
+
+
+def test_premio_ganho_grava_e_le_pelo_orm(banco_antigo: str) -> None:
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        sessao.add(
+            EarnedReward(
+                child_id=2, origin="geral:1", reached_on=date(2026, 12, 9), weeks=1, minutes=60
+            )
+        )
+        sessao.commit()
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        ganho = sessao.scalars(select(EarnedReward)).one()
+        assert (ganho.text, ganho.name, ganho.reached_on) == ("", "", date(2026, 12, 9))
+        assert ganho.counts and ganho.is_general

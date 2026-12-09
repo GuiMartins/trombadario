@@ -197,6 +197,14 @@ class NovidadesWorker(
                     som = R.raw.som_desconto,
                     texto = R.plurals.notificacao_desconto,
                 )
+
+                Novidade.PREMIO -> Canal(
+                    id = "premio_v1",
+                    nome = R.string.canal_premio,
+                    descricao = R.string.canal_premio_descricao,
+                    som = R.raw.som_premio,
+                    texto = R.plurals.notificacao_premio,
+                )
             }
         }
     }

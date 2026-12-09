@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.deps import AdminUser, CurrentUser, DbSession
 from app.models import Role, ScreenRules, User
+from app.periodo import hoje_local
 from app.schemas import ScreenRulesIn, ScreenRulesOut
 
 router = APIRouter(prefix="/api/screen-rules", tags=["screen-rules"])
@@ -47,6 +48,10 @@ def put_screen_rules(
         db.add(regras)
     for campo, valor in payload.model_dump().items():
         setattr(regras, campo, valor)
+    # Em branco vale a partir de hoje, e não "desde sempre": o prêmio conta
+    # semanas limpas a partir daqui, e sem um começo não haveria de onde contar
+    # - ou contaria desde a criação da conta e despejaria meses de prêmio.
+    regras.since = payload.since or hoje_local()
     db.commit()
     db.refresh(regras)
     return saida(child_id, regras)

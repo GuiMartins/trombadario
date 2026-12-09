@@ -27,6 +27,7 @@ class NotificationBaselineStore(private val context: Context) {
             decisoes = prefs[KEY_DECISOES] ?: 0,
             assuntos = prefs[KEY_ASSUNTOS] ?: 0,
             descontos = prefs[KEY_DESCONTOS] ?: 0,
+            premios = prefs[KEY_PREMIOS] ?: 0,
         )
     }
 
@@ -39,6 +40,7 @@ class NotificationBaselineStore(private val context: Context) {
             prefs[KEY_DECISOES] = counts.decisoesNovas
             prefs[KEY_ASSUNTOS] = counts.assuntosNovos
             prefs[KEY_DESCONTOS] = counts.descontosNovos
+            prefs[KEY_PREMIOS] = counts.premiosNovos
         }
     }
 
@@ -54,5 +56,6 @@ class NotificationBaselineStore(private val context: Context) {
         val KEY_DECISOES: Preferences.Key<Int> = intPreferencesKey("decisoes")
         val KEY_ASSUNTOS: Preferences.Key<Int> = intPreferencesKey("assuntos")
         val KEY_DESCONTOS: Preferences.Key<Int> = intPreferencesKey("descontos")
+        val KEY_PREMIOS: Preferences.Key<Int> = intPreferencesKey("premios")
     }
 }
