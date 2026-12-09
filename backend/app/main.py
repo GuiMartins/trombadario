@@ -11,20 +11,16 @@ from alembic.config import Config
 from app.config import get_settings
 from app.database import SessionLocal
 from app.routers import (
-    assuntos,
     auth,
     birthday,
     general_rewards,
     health,
-    pedidos,
     premios,
-    punishments,
     reports,
     screen_penalties,
     screen_rules,
     setup,
     splash_messages,
-    tasks,
     trombadice_categories,
     trombadices,
     unseen,
@@ -94,14 +90,9 @@ app.include_router(screen_penalties.router)
 app.include_router(premios.router)
 app.include_router(general_rewards.router)
 app.include_router(trombadices.router)
-app.include_router(tasks.router)
-app.include_router(punishments.router)
 app.include_router(users.router)
 app.include_router(splash_messages.router)
 app.include_router(reports.router)
-app.include_router(pedidos.router)
-app.include_router(pedidos.conquistas_propostas_router)
-app.include_router(assuntos.router)
 app.include_router(unseen.router)
 # Last: its routes live at the root and would otherwise shadow /api paths.
 app.include_router(web_routes.router)
