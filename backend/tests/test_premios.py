@@ -104,6 +104,57 @@ def test_semana_limpa_antes_da_ultima_vez_continua_valendo(
     assert p.days_left == 5
 
 
+def test_tipo_pausado_nao_tem_progresso_nem_ganha(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    # Férias: "Aprontar na escola" pausado não pode render prêmio de graça.
+    id_tipo = tipo(client)
+    regra(db, child, since=HOJE - timedelta(days=30))
+    pausa = client.patch(
+        f"/api/trombadice-categories/{id_tipo}", headers=as_admin(client), json={"is_active": False}
+    )
+    assert pausa.status_code == 200
+
+    assert progresso(db, child.id, HOJE) == []
+    assert registrar_premios(db, child.id, HOJE) == []
+
+
+def test_retomar_recomeca_a_contagem_do_dia_da_volta(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    # Voltar das férias não despeja os prêmios das semanas pausadas.
+    id_tipo = tipo(client)
+    regra(db, child, since=HOJE - timedelta(days=30))
+    for ativo in (False, True):
+        client.patch(
+            f"/api/trombadice-categories/{id_tipo}",
+            headers=as_admin(client),
+            json={"is_active": ativo},
+        )
+
+    (p,) = progresso(db, child.id, HOJE)
+
+    assert p.clean_since == hoje_local()
+    assert p.reached == []
+    assert p.days_left == 7
+
+
+def test_mexer_no_tipo_ativo_nao_reinicia_a_contagem(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    id_tipo = tipo(client)
+    regra(db, child, since=HOJE - timedelta(days=10))
+    client.patch(
+        f"/api/trombadice-categories/{id_tipo}",
+        headers=as_admin(client),
+        json={"is_active": True, "reward_minutes": 90},
+    )
+
+    (p,) = progresso(db, child.id, HOJE)
+
+    assert p.reached == [HOJE - timedelta(days=3)]
+
+
 def test_besteira_hoje_nao_conta_hoje_como_limpo(
     client: TestClient, db: Session, admin: User, child: User
 ) -> None:
@@ -193,8 +244,28 @@ def test_bonus_respeita_o_teto_e_sobra_vai_pro_domingo() -> None:
     assert bonus_do_dia(ganhos, regras, date(2026, 12, 11)) == 0
     assert bonus_do_dia(ganhos, regras, date(2026, 12, 12)) == 180
     assert bonus_do_dia(ganhos, regras, date(2026, 12, 13)) == 60
-    # O fim de semana seguinte não herda nada: o que sobra se perde.
+    # Nada se perde: zerou no domingo, então o seguinte não herda nada.
     assert bonus_do_dia(ganhos, regras, date(2026, 12, 19)) == 0
+
+
+def test_bonus_que_nao_coube_vai_pro_fim_de_semana_seguinte() -> None:
+    regras = ScreenRules(weekend_bonus_cap=120)
+    ganhos = [premio(60, date(2026, 12, 9)) for _ in range(5)]  # 5h
+
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 12)) == 120
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 13)) == 120
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 14)) == 0  # segunda
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 19)) == 60
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 20)) == 0
+
+
+def test_premio_novo_entra_junto_com_o_que_sobrou() -> None:
+    regras = ScreenRules(weekend_bonus_cap=120)
+    ganhos = [premio(180, date(2026, 12, 9)), premio(60, date(2026, 12, 16))]
+
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 12)) == 120
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 13)) == 60
+    assert bonus_do_dia(ganhos, regras, date(2026, 12, 19)) == 60
 
 
 def test_premio_de_domingo_so_vale_no_domingo() -> None:

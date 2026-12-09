@@ -38,6 +38,8 @@ class Meta:
     minutes: int
     text: str
     category_id: int | None
+    # Desde quando o tipo vale de novo, se foi pausado. Ver `active_since`.
+    active_since: date | None = None
 
 
 @dataclass
@@ -59,7 +61,15 @@ def _metas(db: Session) -> list[Meta]:
     gerais = db.scalars(select(GeneralReward).order_by(GeneralReward.position, GeneralReward.id))
     return [
         *(
-            Meta(f"tipo:{t.id}", t.name, t.reward_weeks, t.reward_minutes, t.reward_text, t.id)
+            Meta(
+                f"tipo:{t.id}",
+                t.name,
+                t.reward_weeks,
+                t.reward_minutes,
+                t.reward_text,
+                t.id,
+                t.active_since,
+            )
             for t in tipos
             if tem_premio(t)
         ),
@@ -75,7 +85,9 @@ def progresso(db: Session, child_id: int, hoje: date) -> list[Progresso]:
     """Quanto falta pra cada prêmio, e os blocos de semanas limpas já completos.
 
     Conta dias limpos desde o dia seguinte à última vez (daquele tipo, ou de
-    qualquer besteira no prêmio geral), nunca antes do `since` da regra de tela.
+    qualquer besteira no prêmio geral), nunca antes do `since` da regra de tela
+    nem do dia em que o tipo foi retomado depois de pausado. Tipo pausado não
+    entra na lista: não tem progresso nem ganha nada.
     Os trechos limpos entre uma vez e outra também valem.
     Cada bloco de `weeks` semanas limpas completo é um prêmio atingido, no dia
     em que o bloco fecha: com uma semana, limpo desde segunda é prêmio na
@@ -98,13 +110,14 @@ def progresso(db: Session, child_id: int, hoje: date) -> list[Progresso]:
     resultado = []
     for meta in _metas(db):
         bloco = meta.weeks * 7
+        desde = max(regras.since, meta.active_since or regras.since)
         vezes = sorted(
-            {d for c, d in datas if regras.since <= d <= hoje and meta.category_id in (None, c)}
+            {d for c, d in datas if desde <= d <= hoje and meta.category_id in (None, c)}
         )
         # Os blocos completos de cada trecho limpo, e não só do último: um
         # prêmio que fechou antes da última besteira continua ganho mesmo que
         # ninguém tenha aberto o app no dia (ou o servidor estivesse fora).
-        inicio = regras.since
+        inicio = desde
         atingidos: list[date] = []
         for fim in [*vezes, hoje]:
             completos = max(0, (fim - inicio).days) // bloco
@@ -173,25 +186,31 @@ def sabado_do_premio(dia: date) -> date:
 def bonus_do_dia(premios: list[EarnedReward], regras: ScreenRules, dia: date) -> int:
     """Quanto de tela os prêmios dão neste dia.
 
-    Só no fim de semana, e no primeiro depois de ganho - o que sobra se perde.
-    Até `weekend_bonus_cap` por dia (zero = sem teto), sábado primeiro: o que
-    não coube no sábado vai pro domingo. Prêmio ganho no domingo só entra no
-    domingo.
+    Só no fim de semana, a partir do primeiro depois de ganho, até
+    `weekend_bonus_cap` por dia (zero = sem teto), sábado primeiro. **Nada se
+    perde**: o que não coube no sábado vai pro domingo, e o que não coube no fim
+    de semana vai pro seguinte, até acabar. Prêmio ganho no domingo começa
+    naquele domingo.
+
+    Caminha os fins de semana desde o primeiro prêmio, porque o que cabe hoje
+    depende do que já foi dado nos anteriores. Anular um prêmio refaz a conta.
     """
     if dia.weekday() not in (SABADO, DOMINGO):
         return 0
-    sabado = dia if dia.weekday() == SABADO else dia - timedelta(days=1)
-    do_fds = [
-        p
-        for p in premios
-        if p.counts and p.minutes > 0 and sabado_do_premio(p.reached_on) == sabado
-    ]
+    validos = sorted(
+        (p.reached_on, p.minutes) for p in premios if p.counts and p.minutes > 0
+    )
+    if not validos:
+        return 0
     teto = regras.weekend_bonus_cap or None
-
-    def limitar(minutos: int) -> int:
-        return minutos if teto is None else min(teto, minutos)
-
-    no_sabado = limitar(sum(p.minutes for p in do_fds if p.reached_on <= sabado))
-    if dia == sabado:
-        return no_sabado
-    return limitar(sum(p.minutes for p in do_fds) - no_sabado)
+    dado = 0
+    d = sabado_do_premio(validos[0][0])
+    while d <= dia:
+        ganho_ate_aqui = sum(m for quando, m in validos if quando <= d)
+        resta = ganho_ate_aqui - dado
+        hoje = resta if teto is None else min(teto, resta)
+        if d == dia:
+            return max(0, hoje)
+        dado += max(0, hoje)
+        d += timedelta(days=1) if d.weekday() == SABADO else timedelta(days=6)
+    return 0

@@ -397,10 +397,16 @@ geral) conta dias limpos desde o `since` da regra de tela; a cada bloco de
 - **Entregue** (`delivered_at`, com Desfazer) é só pro prêmio que não é tela
   (o iFood): o de minutos entra sozinho no saldo. Os não entregues aparecem
   sempre pro pai, por mais velhos que sejam.
-- **O bônus de tela vale no 1º fim de semana depois de ganho**
+- **O bônus de tela começa a valer no 1º fim de semana depois de ganho**
   (`bonus_do_dia`): até `weekend_bonus_cap` por dia, sábado primeiro, o que não
-  coube no sábado vai pro domingo e o resto se perde. Ganho no domingo vale só o
+  coube no sábado vai pro domingo e **nada se perde**: o que não coube no fim de
+  semana vai pro seguinte, até acabar (pedido de 09/12/2026). Ganho no domingo começa no
   domingo. No saldo ele é o último a ser comido pelo desconto.
+- **Tipo pausado não corre prêmio** (férias: "Aprontar na escola" não faz
+  sentido). Pausar é o `is_active` de sempre — some da hora de anotar e da lista
+  de prêmios. Retomar grava `active_since` = hoje, e o prêmio daquele tipo conta
+  dali: sem isso, a volta das férias despejaria de uma vez os prêmios das semanas
+  em que a besteira nem valia. O que já foi ganho continua ganho.
 - **`since` em branco vira hoje** (API, painel e import): sem começo, a conta
   partiria da criação da conta e despejaria meses de prêmio.
 - **`premios_novos` só conta o que já foi gravado**: o poller não grava nada,
@@ -607,13 +613,19 @@ garante que, quando o gate bloqueia, não existe dado no aparelho pra vazar.
 ### Atualização automática pelo GitHub Releases
 
 Pedido do usuário (09/12/2026), no mesmo desenho do Casshole: o app é side-load,
-nenhuma loja atualiza ele. `update/AppUpdateCoordinator`, chamado do
-`TrombadarioApp.onCreate()` uma vez por cold start, descobre a última release,
+nenhuma loja atualiza ele. `update/AppUpdateCoordinator`, chamado pela
+`MainActivity` **toda vez que o app vem pra frente** (`STARTED`), descobre a última release,
 compara com o `BuildConfig.VERSION_NAME` e, se for mais nova, **baixa o APK
 sozinho** em `cacheDir/updates/`. Antes de oferecer, confere o pacote e se o
-`versionCode` é maior. **Instalar é um toque** (aviso no topo do Feed, ou
-Configurações → Sobre), porque instalar update do próprio app mata o processo, e
-fazer isso sem aviso fecharia o app no meio do uso. A instalação é pelo
+`versionCode` é maior. **Instalar é um toque** (aviso no topo do Hoje e das
+Anotações, ou Configurações → Sobre), porque instalar update do próprio app mata o processo, e
+fazer isso sem aviso fecharia o app no meio do uso.
+
+- **Não é no `Application.onCreate()`**, como foi até a v1.9.0. O WorkManager
+  acorda o processo em segundo plano a cada 15 min, então o "cold start" quase
+  nunca era alguém abrindo o app: a procura tinha horas, ou falhou sem rede e
+  nunca era refeita, e o aviso morava nas Anotações, que não é onde o app abre.
+  Em dia, só pergunta de novo depois de 1h; falhou, pergunta na próxima abertura. A instalação é pelo
 `PackageInstaller`, e com `UPDATE_PACKAGES_WITHOUT_USER_ACTION` o Android 12+ não
 pede confirmação depois que o usuário liberou "instalar apps desconhecidos" pro
 Trombadário, uma vez, pelo diálogo do próprio sistema.

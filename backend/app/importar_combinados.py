@@ -89,6 +89,8 @@ def importar(db: Session, dados: Arquivo) -> list[str]:
         else:
             feito.append(f"atualizado: {nome}")
         linha.position = posicao
+        if linha.is_active is False:
+            linha.active_since = hoje_local()
         linha.is_active = True
         for campo in CAMPOS_DO_TIPO:
             setattr(linha, campo, getattr(tipo, campo))

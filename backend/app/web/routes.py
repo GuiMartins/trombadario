@@ -865,6 +865,9 @@ def tipo_toggle(category_id: int, db: DbSession, user: AdminWeb):
     foi registrado com ele."""
     if (tipo := db.get(TrombadiceCategory, category_id)) is not None:
         tipo.is_active = not tipo.is_active
+        # Retomado: o prêmio conta daqui, não das semanas em que estava pausado.
+        if tipo.is_active:
+            tipo.active_since = hoje_local()
         db.commit()
     return _redirect("/combinados")
 

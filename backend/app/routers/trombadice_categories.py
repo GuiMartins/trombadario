@@ -149,6 +149,9 @@ def update_category(
     )
     if (texto := data.get("reward_text")) is not None:
         data["reward_text"] = texto.strip()
+    # Retomado: o prêmio conta daqui, não das semanas em que estava pausado.
+    if data.get("is_active") and not categoria.is_active:
+        categoria.active_since = hoje_local()
     for campo, valor in data.items():
         setattr(categoria, campo, valor)
     db.commit()

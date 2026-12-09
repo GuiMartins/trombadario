@@ -80,7 +80,8 @@ def test_como_funciona_da_folha_impressa() -> None:
         "O castigo sai primeiro do videogame; quando acabar, do celular.",
         "Se o castigo for maior que o tempo que sobrou no dia, o resto sai do dia seguinte "
         "(no máximo 3 dias seguidos sem tela).",
-        "O tempo ganho vale no fim de semana, até +3h por dia.",
+        "O tempo ganho vale no fim de semana, até +3h por dia; o que não couber fica pro"
+        " fim de semana seguinte.",
     ]
 
 
