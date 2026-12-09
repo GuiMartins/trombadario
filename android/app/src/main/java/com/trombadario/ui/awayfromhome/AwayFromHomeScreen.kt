@@ -1,8 +1,8 @@
 package com.trombadario.ui.awayfromhome
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.trombadario.R
@@ -20,7 +20,7 @@ fun AwayFromHomeScreen(
     onChangeServer: () -> Unit,
 ) {
     MessageScreen(
-        icon = if (wrongServer) Icons.Default.Home else Icons.Default.WifiOff,
+        icon = if (wrongServer) Icons.Rounded.Home else Icons.Rounded.WifiOff,
         title = stringResource(R.string.away_title),
         message = stringResource(
             if (wrongServer) R.string.server_setup_error_not_trombadario else R.string.away_message

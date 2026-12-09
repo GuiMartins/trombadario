@@ -1,6 +1,5 @@
 package com.trombadario.ui.report
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SentimentDissatisfied
+import androidx.compose.material.icons.rounded.SentimentDissatisfied
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +67,6 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = { AppTopBar(title = stringResource(R.string.report_title), currentUser = currentUser) },
     ) { padding ->
         AdaptiveScreen(modifier = Modifier.padding(padding)) {
@@ -78,7 +75,7 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                 state.loading -> LoadingScreen()
 
                 state.error || dados == null -> MessageScreen(
-                    icon = Icons.Default.SentimentDissatisfied,
+                    icon = Icons.Rounded.SentimentDissatisfied,
                     title = stringResource(R.string.feed_error),
                     message = "",
                     actionLabel = stringResource(R.string.action_retry),
@@ -137,39 +134,18 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                             dados.diasComRegistro.toString() to R.string.report_dias_com_registro,
                             dados.mediaPorDiaComRegistro.toString() to R.string.report_media,
                             formatMinutos(dados.minutosDescontados) to R.string.report_minutos_descontados,
+                            dados.premiosNoPeriodo.toString() to R.string.report_premios,
                             dados.naoVistas.toString() to R.string.report_nao_vistas,
-                            // Contada à parte: somar coisa boa com coisa ruim
-                            // daria um número que não responde nenhuma das duas
-                            // perguntas.
-                            dados.conquistas.toString() to R.string.report_conquistas,
                         )
                     )
 
-                    if (dados.conquistas > 0) {
-                        Secao(R.string.report_conquistas_por_tipo)
-                        Barras(
-                            // O rótulo já vem pronto do servidor nos dois
-                            // gráficos: no de trombadice ele é o nome que o pai
-                            // deu ao tipo, e não existe strings.xml que saiba o
-                            // que ele vai escrever.
-                            dados.conquistasPorCategoria
-                        )
-                    }
-
-                    if (dados.total == 0 && dados.conquistas == 0) {
+                    if (dados.total == 0) {
                         Spacer(Modifier.height(24.dp))
                         Text(
                             text = stringResource(R.string.report_vazio),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.height(48.dp))
-                        return@Column
-                    }
-
-                    // Sem nenhuma trombadice não há série nem "por tipo" que
-                    // digam alguma coisa - só conquista no período.
-                    if (dados.total == 0) {
                         Spacer(Modifier.height(48.dp))
                         return@Column
                     }
@@ -189,6 +165,9 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                     }
 
                     Secao(R.string.report_por_tipo)
+                    // O rótulo já vem pronto do servidor: é o nome que o pai deu
+                    // ao tipo, e não existe strings.xml que saiba o que ele vai
+                    // escrever.
                     Barras(dados.porCategoria)
 
                     if (dados.porFilho.size > 1) {
@@ -196,10 +175,6 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                         Barras(dados.porFilho)
                     }
 
-                    if (dados.porTarefa.isNotEmpty()) {
-                        Secao(R.string.report_por_tarefa)
-                        Barras(dados.porTarefa)
-                    }
 
                     Spacer(Modifier.height(48.dp))
                 }
@@ -253,7 +228,6 @@ private fun Numerao(itens: List<Pair<String, Int>>) {
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         Text(

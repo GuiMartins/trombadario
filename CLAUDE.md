@@ -55,95 +55,38 @@ porquê.
 - **SDK**: `compileSdk`/`targetSdk` 34, `minSdk` 26, JVM target 17, Kotlin
   1.9.24, AGP 8.5.2, compose-bom `2024.06.00`, compiler extension 1.5.14.
 
-## Identidade visual: caderno de papel
+## Identidade visual: placar
 
-Veio de um mockup do usuário (Claude Design, 02/08/2026). O que vale dele é a
-**linguagem visual**, não posicionamento de elemento nem features — ele foi
-explícito nisso.
+Até 09/12/2026 era um caderno de papel (pauta, margem vermelha, Caveat Brush).
+Saiu inteiro, no app e no painel, pra uma **superfície lisa sobre fundo neutro,
+uma fonte só e números grandes** — o app passou a responder "quanto de tela
+sobrou", e isso pede placar, não diário.
 
-**As cores foram amostradas pixel a pixel do mockup**, não estimadas:
+- **Cada cor tem um papel fixo**, igual nos dois lugares (`ui/theme/Color.kt` e
+  o `:root` do `app.css`, mesmos hex): vermelho é a marca e o desconto, teal é
+  coisa boa (prêmio, celular), índigo é videogame, âmbar é bônus e pendente.
+  Quem lê uma cor já sabe do que se trata antes de ler o texto.
+- **Todo par que carrega texto passa de 5:1 nos dois temas**, e isso é medido,
+  não olhado: `ContrastTest` no Android e `tests/test_contraste.py` na web. Par
+  novo que vá pra tela entra na tabela deles; o que não entrar, ninguém mede.
+- **Figtree vendorizada** (variável em `res/font/`, subset latino em
+  `web/static/fonts/`, OFL com a licença junto), nunca CDN — o ZimaOS pode estar
+  sem internet.
+- **`ExtraColors` por `CompositionLocal`**: as cores de trabalho que o
+  `ColorScheme` não tem nome pra dizer (teal, índigo, âmbar) seguem o tema
+  escolhido em Ajustes, não só o do sistema.
+- **O Hoje é um anel** com o dia inteiro de tela: cada arco é uma fonte
+  (videogame, celular, bônus) e o trilho é o que foi descontado. No painel o
+  anel é SVG calculado no Jinja, sem JavaScript.
+- **`secondaryContainer` precisa estar definido** no tema do Android. Sem ele o
+  Material entrega o lilás padrão em chip selecionado e no indicador da nav bar.
 
-| | claro | papel |
-|---|---|---|
-| folha | `#FBF4E2` | fundo de tudo |
-| pauta | `#E6D9B8` | linhas horizontais |
-| margem | `#E7A79A` | linha vertical da lateral |
-| card | `#FFFDF7` | "papelzinho colado", com borda âmbar |
-| recado | `#FFF0C2` + borda tracejada `#FDE4AB` | formulário / destaque |
-| tinta | `#3A2E22` / `#8A7357` | texto e texto secundário |
-| acentos | `#40A4A1` `#E0A030` `#E4634F` | teal, âmbar, coral |
-
-**Onde a paleta do mockup foi ajustada, foi por contraste medido — não por
-gosto.** Dois casos, os dois com número:
-
-O **vermelho**: o do mockup (`#E8562D`) dá **3,3:1** sobre o papel — passa em
-texto grande e reprova em texto pequeno e com branco por cima. `#C13A14` é a
-mesma matiz mais funda, **4,9:1** no papel e **5,4:1** com branco. Então:
-- `#E8562D` (`MarkerRed` / `--marker`) só na assinatura grande — o nome do app.
-- `#C13A14` (`MarkerInk` / `--marker-ink`) em tudo que é lido de perto: datas nos
-  cards, fundo de botão, aba ativa.
-
-O **texto secundário**: `#8A7357` reprovava nas três superfícies (**4,10** no
-papel, **4,42** no card, **3,96** no recado; o mínimo é 4,5). Virou `#6F5C40`,
-que dá **5,8 / 6,3 / 5,6** e continua claramente secundário contra os 12:1 do
-texto principal. O tema escuro já passava (5,3 a 7,1) e não mudou.
-
-**Fontes vendorizadas**, nunca CDN (mesmo motivo do HTMX — o ZimaOS pode estar
-sem internet):
-- **Caveat Brush** só em título e cabeçalho. Texto corrido em letra de mão cansa,
-  e o filho é quem mais lê aqui.
-- **Nunito** no resto.
-Ambas OFL; a licença acompanha os arquivos em `web/static/fonts/`.
-
-**A folha é desenhada, não é imagem.** No Android, `NotebookBackground` usa
-`drawBehind` e fica **na raiz** (`MainActivity`) — desenhada uma vez, aparece em
-toda tela sem cada uma se lembrar dela. Por isso todo `Scaffold` e `TopAppBar`
-do app é `Color.Transparent`: um container opaco tapa a folha. Na web é
-`repeating-linear-gradient`. Nos dois casos as linhas acompanham qualquer altura
-sem esticar nem cortar.
-
-**Ninguém escreve em cima da linha vermelha.** A margem fica em
-`NotebookMarginX` (24dp) e o conteúdo recua `NotebookGutter` (mais 24dp),
-aplicado num lugar só — no `AdaptiveScreen` e no título da `TopAppBar`. Na web,
-`main` tem `padding-left` maior que `--margin-x` pelo mesmo motivo.
-
-**Em tela larga quem centraliza é a folha, não só o conteúdo.** Acima de 648dp
-(`PAGE_MAX_WIDTH`) a página limita e centraliza sobre uma "mesa"
-(`DeskLight`/`DeskDark`, cor própria — reusar `surfaceVariant` deixava a mesa
-amarelo-gema competindo com o papel). Sem isso a margem ficava colada na borda
-esquerda da tela enquanto o texto estava no meio: uma linha vermelha solta longe
-de tudo. **Verificado num AVD de tablet real** (`trombadario_tablet`,
-1280x800dp), não só no papel.
-
-> Ao mexer nisso, cuidado com a ordem dos modifiers: `fillMaxSize()` **antes** do
-> `widthIn` fixa min=max na largura do pai e o teto é silenciosamente ignorado.
-> Foi exatamente o que aconteceu na primeira versão, e só apareceu no tablet.
-
-**`secondaryContainer` precisa estar definido** no tema do Android. Sem ele o
-Material entrega o lilás padrão em chip selecionado e no indicador da nav bar —
-destoa de tudo e não é óbvio de onde vem.
-
-### Trocar de tela no Android é fade, não mais virar a página
-
-Existiu uma virada de página em 3D (`PageSheet`, girando pela lombada esquerda,
-360ms) até 03/08/2026. Foi **removida, não ajustada** — o pedido original era
-"melhora ou joga fora" e jogar fora venceu porque a animação nunca tinha sido
-vista de verdade antes de ir pro ar: a `MainActivity` é `FLAG_SECURE`, então o
-único jeito de conferir era um teste instrumentado (`PageTurnTest`) capturando
-quadro por quadro numa activity separada, não secreta — caro de escrever, caro
-de manter, e o resultado real (como ficava pra quem segura o celular) nunca
-tinha sido olhado com os próprios olhos. "Melhorar" correria o mesmo risco de
-nascer errado de novo.
-
-Ficou a transição padrão do `NavHost` do Compose: `fadeIn`/`fadeOut` de 220ms,
-igual nos quatro sentidos (entrar, sair, voltar-entrando, voltar-saindo),
-declarada uma vez nos parâmetros do `NavHost` — não precisa de nada por tela.
-`NotebookBackground` continua desenhado só na raiz (`MainActivity`), que já era
-suficiente antes do `PageSheet` existir e volta a ser suficiente agora.
-
-Na web continua a mesma virada de sempre, em CSS puro com `@view-transition`
-(`folha-virando`/`folha-assentando`) — **não foi tocada**, esta remoção foi só
-do Android. Navegador sem suporte simplesmente troca de página como antes.
+**Trocar de tela é fade, nos dois lugares.** No Android, `fadeIn`/`fadeOut` de
+220ms declarado uma vez nos parâmetros do `NavHost`; na web, o fade padrão do
+`@view-transition`. A virada de página em 3D que existiu no Android foi removida
+em 03/08/2026 porque nunca tinha sido vista de verdade (a `MainActivity` é
+`FLAG_SECURE`, então só um teste instrumentado capturando quadro a quadro
+conseguia conferir) — não reintroduzir animação que não dá pra olhar.
 
 ## Decisões de arquitetura (não reverter sem motivo)
 
@@ -191,115 +134,43 @@ padrão**: só `AtHome` libera. Enquanto não for `AtHome`, o `NavHost` inteiro
 cima, então não existe tela com dado renderizada por baixo. O gate vem
 **antes do login**: fora de casa nem a tela de senha aparece.
 
-### Três conceitos distintos, que não se misturam
+### Escopo: só os Combinados (besteira, desconto, prêmio)
 
-- **Trombadice** — o que o filho fez. Tem data editável (`occurred_at`), porque
-  o pai registra depois do fato.
-- **Tarefa** — o que ele deveria fazer, com periodicidade (diária / dias da
-  semana / dia do mês / avulsa). Trocar a periodicidade **limpa** os campos que
-  deixaram de valer, senão a tela mostraria "diária, às segundas e quintas".
-- **Castigo** — o que veio depois. Aponta as trombadices que o causaram (N:N),
-  e **pelo menos uma é obrigatória**.
+Desde 09/12/2026 o app é **só** o acompanhador dos Combinados. Pedido literal:
+"deixar bem restrito as novas diretrizes de merda e recompensa". Saíram, do app
+**e** do painel: **Tarefas, Pedidos (e propostas de conquista), Assuntos pra
+conversar, Conquistas e os Castigos em dias**. Ficaram: anotar besteira, os
+Combinados, o Hoje (saldo, descontos, prêmios), Contas, Aniversário, Frases de
+abertura, Relatório e as notificações de besteira, desconto e prêmio.
 
-Uma trombadice pode apontar a tarefa não cumprida (`task_id`), mas **só tarefa
-do mesmo filho** — o vínculo cruzado afirmaria algo falso. Mesma regra para as
-trombadices de um castigo.
+- **Os dados continuam no banco, sem migration destrutiva.** As tabelas e
+  colunas das funções que saíram (`tasks`, `task_completions`, `pedidos`,
+  `assuntos`, `punishments`, `Trombadice.kind`/`conquista_category`/`task_id`,
+  `User.can_request`/`can_discuss`) ficam como estão, sem rota nem tela. Voltar
+  com alguma delas é código, não recuperação de dado.
+- **Conquista antiga some de toda leitura**: `_escopo` em
+  `routers/trombadices.py` filtra `kind == trombadice`, então lista, datas,
+  relatório e o `GET` por id (404) nunca devolvem uma. Criar sempre grava
+  trombadice, e `category_id` é obrigatório.
+- **`/api/unseen`** só tem `trombadices_novas`, `descontos_novos` e
+  `premios_novos` (todos do filho; o pai recebe zeros). O app apaga os canais de
+  notificação antigos (`pedido_v1`, `conquista_v1`, `castigo_v1`, `decisao_v1`,
+  `assunto_v1`) pra não ficarem órfãos nas configurações do sistema.
+- **A rota das funções que saíram responde 404**, e há teste disso
+  (`test_rotas_das_funcoes_que_sairam_nao_existem`): APK antigo que ainda chame
+  `/api/tasks` recebe erro honesto em vez de dado parcial.
 
-`ondelete` importa e não é acidente: `task_id` é **SET NULL** (apagar a tarefa
-não pode apagar o registro do que aconteceu por causa dela), `child_id` é
-CASCADE, `author_id` é RESTRICT (a história sobrevive à conta de quem escreveu).
+`ondelete` importa e não é acidente: `child_id` é CASCADE, `author_id` é
+RESTRICT (a história sobrevive à conta de quem escreveu), e `category_id` é
+RESTRICT (ver abaixo).
 
-### Marcar tarefa como feita: o período é conta do servidor
-
-Quem marca é **só o filho** (`ChildUser` na rota), e uma vez por período. O que
-trava de verdade é `UniqueConstraint(task_id, period_key)` no banco; a checagem
-em Python só evita a viagem no caso comum. `period_key` sai de
-`chave_do_periodo` (`app/periodo.py`).
-
-**Semanal é chaveada por dia, não por semana.** Uma tarefa de "segunda e
-quinta" tem duas ocorrências na mesma semana: com a chave da semana, marcar na
-segunda travava a quinta com 409 "já marcado nesse período" — a tarefa era
-cobrada duas vezes e só podia ser cumprida uma. Quem impede marcar em dia solto
-é o **dia agendado**, conferido na rota, nunca a chave. A migration
-`b8c9d0e1f2a3` reescreve as chaves antigas (a segunda-feira da semana) pro dia
-que está em `completed_at` — deixadas como estavam, travariam por engano a
-segunda seguinte.
-
-**Mensal também confere o dia**, e não só o mês. Antes, uma tarefa do dia 10
-podia ser marcada no dia 1º, gastava o mês inteiro e no dia 10 — o dia de fazer
-— respondia "já marcado". O dia é limitado ao último do mês, senão "todo dia
-31" não existiria em quatro meses do ano.
-
-**Avulsa é a única com chave fixa** (`"once"`): pelo dia, ela destravaria à
-meia-noite, quando o certo é travar pra sempre.
-
-**A tarefa chega na tela sabendo o próprio estado**: `due_today`,
-`current_completion` e `recent_completions` vêm calculados no `TaskOut`, como o
-`is_active` do castigo. Sem isso o app só sabia dizer "feito" depois de um GET
-por tarefa (N+1 a cada `ON_RESUME`) e ainda assim não sabia a qual período cada
-conclusão pertencia — traduzir data em período é conta de servidor. `feito` sem
-período não responde nada: por isso `period_key` vai junto na conclusão.
-
-**Dá pra desmarcar, e isso não é enfeite.** Um toque errado numa tarefa avulsa
-travava "feito" pra sempre, e nem o pai tinha como corrigir: a única saída era
-apagar a tarefa e levar o histórico junto (CASCADE). O pai desfaz qualquer uma
-(app **e** painel); o filho só a do período de agora — desmarcar a semana
-passada não é corrigir engano, é reescrever o que o pai já leu.
-
-**Só as últimas conclusões vão no cartão** (5). Uma tarefa diária acumula uma
-linha por dia, pra sempre; o histórico inteiro é `/completions`, com `limit` e
-`offset`. **Tarefa pausada não aparece pro filho**: ele não tem o que fazer com
-ela, e a linha "pausada" só faz procurar um botão que o pai tirou.
-
-### Assunto pra conversar: os dois escrevem, e o pai pode desligar
-
-`models.Assunto`. Pai e filho anotam o que querem tratar **pessoalmente**, na
-mesma lista. É a única parte do app em que os dois lados escrevem a mesma coisa,
-do mesmo jeito — trombadice, tarefa e castigo são o pai falando; pedido e
-proposta são o filho pedindo. Por isso as rotas de ler e criar são `CurrentUser`
-e não `AdminUser`/`ChildUser`: o que muda entre os papéis é o escopo e quem
-encerra, não quem pode participar.
-
-**Guarda a pauta, não a conversa.** O texto é o assunto a tratar, não o que foi
-dito. Não existe thread de resposta de propósito: um chat aqui viraria o
-substituto da conversa em vez do lembrete dela, que é justamente o que a
-funcionalidade existe para provocar.
-
-- **"Já conversamos" é `talked_at`, nulo enquanto pendente** — mesmo espírito de
-  `Punishment.is_active_at`: nada de coluna de status para algo manter certo, e o
-  instante responde "quando", que um booleano não responde.
-- **Só o pai encerra**, mesmo o assunto que o filho trouxe. Não é hierarquia por
-  hierarquia: o filho riscando da lista o que o pai levantou apagaria a pauta do
-  outro sem ninguém ter conversado.
-- **Dá pra reabrir**, pelo mesmo motivo de desmarcar tarefa: um toque errado não
-  pode encerrar pra sempre uma conversa que não aconteceu.
-- **Só o autor corrige o próprio texto.** Nem o pai reescreve a pauta do filho —
-  mudar o texto é mudar o que ele quis dizer, e o pai já tem Excluir para o que
-  não deveria estar lá. Depois de conversado ninguém edita: reescrever a pauta
-  depois da conversa faria o registro descrever um assunto que não foi o tratado.
-- **O filho apaga o dele, e só enquanto pendente.** Desistir antes da conversa é
-  mudar de ideia; apagar depois é sumir com o que já foi tratado.
-- **Quem "vê" é sempre quem não escreveu** (`marcar_assunto_visto`). As outras
-  duas funções de `app/visto.py` têm direção fixa porque o que elas carimbam
-  também tem; aqui a direção sai do autor de cada linha. O pai relendo o próprio
-  assunto não carimba nada — senão "o filho ainda não viu" viraria mentira sem
-  ninguém ter aberto o app.
-- **`assuntos_novos` é o único campo de `/api/unseen` que vale pros dois papéis**,
-  porque é o mesmo fato dos dois lados: "o outro trouxe um assunto". Um campo por
-  papel não daria informação nova, e é um canal de notificação só (`assunto_v1`,
-  com som próprio, como todo tipo — ver a seção de notificação).
-
-**`can_discuss` desliga a funcionalidade inteira pro filho, não só o botão de
-criar.** É a diferença dele pro `can_request`, que só barra criar pedido. O
-pedido foi literal — "desabilitar acesso" — e meio acesso seria pior: ler os
-assuntos que o pai cadastrou sem poder responder nada deixaria uma tela morta na
-mão da criança. Então listar, abrir, criar e apagar respondem 403, o app troca a
-tela por uma explicação e a entrada some de Configurações. Desligar **não apaga
-nada**: religar devolve a lista inteira.
-
-> No Android a tela mora em **Configurações**, não na nav bar: cinco abas já é o
-> teto do `NavigationBar` do Material3. É a única entrada de Configurações que os
-> dois papéis alcançam.
+> **A armadilha do modo batch continua valendo, agora sem rota que a use.**
+> `punishments` ainda existe e `punishment_trombadices` tem CASCADE: uma
+> migration em `batch_alter_table("punishments")` recria a tabela, e o `DROP
+> TABLE` do meio, com `PRAGMA foreign_keys=ON` (que `app/database.py` liga),
+> apaga todos os vínculos de causa dos castigos antigos. Por isso
+> `origin_trombadice_id` não tem FK. O mesmo vale pra `trombadices`, que
+> levaria os descontos junto (ver "Desconto de tela").
 
 ### Frases de abertura: o sorteio é do servidor
 
@@ -323,13 +194,13 @@ nulo = todos) — a decisão é por frase, não uma configuração global.
 
 `User.birth_date`, cadastrado pelo pai — **no app e no painel**, como toda coisa
 do pai. No dia, a conta de filho abre e o app inteiro é **substituído** por uma
-tela de festa: sem nav bar, sem feed, sem tarefa, sem castigo, e sem botão pra
+tela de festa: sem nav bar, sem anotação, sem desconto, e sem botão pra
 sair. Foi o pedido literal ("no dia de aniversário não existe Trombadário, o dia
 é especial"), e meia medida — uma faixa no topo do feed — seria justamente o
 Trombadário aparecendo assim mesmo.
 
 - **Quem decide se é hoje é o servidor** (`GET /api/birthday`), não o relógio do
-  aparelho. Mesma razão da chave do período da tarefa e do sorteio da frase de
+  aparelho. Mesma razão do saldo do dia e do sorteio da frase de
   abertura: pelo relógio do celular, bastaria adiantar a data em Configurações
   pra ter festa numa terça-feira qualquer.
 - **`Date`, não `UtcDateTime`** como todo o resto do schema. Aniversário é dia,
@@ -359,8 +230,8 @@ Trombadário aparecendo assim mesmo.
   `UserUpdateDto` a ser o único campo com `@EncodeDefault(ALWAYS)`, porque a
   kotlinx omite valor default do corpo.
 
-**A festa é desenhada, não é imagem nem GIF** — mesma decisão da folha de caderno
-e da capa do diário: fogos, confete e balões acompanham qualquer tela sem esticar
+**A festa é desenhada, não é imagem nem GIF** — mesma decisão do anel do
+Hoje: fogos, confete e balões acompanham qualquer tela sem esticar
 nem cortar, e o APK não engorda. Um `rememberInfiniteTransition` só, compartilhado
 por tudo, e cada partícula tira a posição da fase dela dentro do ciclo. **Toda
 conta é periódica no ciclo** (velocidade e voltas inteiras, fogo que termina antes
@@ -369,277 +240,18 @@ do fim), senão a festa piscaria a cada volta.
 > O preço, assumido: no dia, o filho não alcança nem Configurações. É o que "não
 > abrir o app" quer dizer. Quem conserta uma data errada é o pai, do lado dele.
 
-### Castigo sem trombadice não existe
-
-Todo castigo aponta pelo menos uma trombadice — na API (400), no painel e no app.
-Castigo é a consequência de alguma coisa que aconteceu, e essa coisa já está
-registrada: solto, ele vira uma punição que a criança lê sem saber de onde veio,
-e um relatório que não consegue ligar castigo a causa.
-
-Quem recusa é **um lugar só**, `_resolve_trombadices` — por onde criar e editar
-já passavam para checar as outras duas regras (só trombadice do mesmo filho, e
-conquista não causa castigo). Vale para editar também: tirar todos os vínculos de
-um castigo existente é 400, não um castigo que fica órfão.
-
-- **`trombadice_ids` deixou de ter default no schema e no DTO.** Omitir não é o
-  mesmo que mandar vazio, e as duas formas precisam falhar — senão um app antigo
-  continuaria criando castigo solto. Sem default, o Kotlin transforma "esqueci de
-  preencher" em erro de compilação em vez de um 400 em tempo de execução.
-- **O que já está no banco não é reescrito.** Castigo antigo sem vínculo continua
-  como está: inventar uma causa seria pior que a ausência dela.
-- **No painel quem recusa é o servidor**: o navegador não sabe exigir "pelo menos
-  um checkbox marcado", então o POST volta com `?erro=sem-trombadice` e a página
-  explica. Sem nenhuma trombadice cadastrada, o formulário já diz para registrar
-  a anotação antes, em vez de deixar tentar e falhar.
-
-### Castigo ativo é calculado, nunca guardado
-
-`starts_at <= agora < ends_at` e `ended_early_at is null`
-(`Punishment.is_active_at`). Um booleano em coluna precisaria de algo rodando
-pra virá-lo e ficaria errado no intervalo entre execuções. Encerrar antes da
-hora grava `ended_early_at` e **preserva o `ends_at` original**, então o
-histórico mostra o que foi dado e o que foi cumprido.
-
-### Encerrar, corrigir e cancelar são três coisas diferentes
-
-As três existem no app **e** no painel, e a diferença entre elas é o que cada
-uma afirma sobre o que aconteceu:
-
-- **Encerrar** — o castigo valeu e foi perdoado antes da hora. Grava
-  `ended_early_at`, guarda o prazo original, e o histórico mostra os dois.
-  **Dá pra reabrir** (`end_now: false` na API, botão Reabrir no painel e no
-  app): o prazo original nunca foi apagado, então desfazer é só limpar o
-  carimbo. Sem isso, um toque errado marcava o castigo como "encerrado antes"
-  pra sempre — o mesmo engano que desmarcar tarefa e reabrir assunto já deixam
-  corrigir.
-- **Corrigir** — o castigo é esse mesmo, o que foi digitado é que estava errado.
-  Motivo, início, fim, filho e as trombadices que o causaram, todos editáveis
-  (ver a ressalva do `starts_at` em "Editar o que já foi cadastrado").
-- **Cancelar** — o castigo não devia ter sido cadastrado. É o `DELETE`, e apaga
-  de vez: **não existe coluna de "cancelado"**. A decisão foi do usuário, e o
-  motivo é que um castigo cadastrado por engano não tem o que contar ao
-  histórico — deixá-lo lá etiquetado seria manter na tela do pai um castigo que
-  nunca houve, exatamente o que ele reclamou de Encerrar.
-
-**Dois castigos não podem valer ao mesmo tempo.** Foi requisito do usuário junto
-com o castigo automático, e é `sem_sobreposicao` (em `app/castigos.py`) quem
-segura, em **toda** escrita — API e painel, criar e corrigir. Antes disso a
-sobreposição era permitida de propósito; o que a mudou foi o automático, que só
-faz sentido se "mais uma trombadice" quer dizer "mais um dia depois", não "dois
-castigos em cima um do outro".
-
-**Mas a tela do filho continua preparada pra mais de um**, e isso não é
-contradição: a invariante vale pra escrita nova e **o que já está no banco não é
-reescrito**. Uma instalação com dois castigos sobrepostos de antes continua com
-eles, então a tela anuncia o prazo **mais distante** — o que acaba antes diria à
-criança que ficaria livre num dia em que ainda está de castigo — e mostra cada
-castigo com o próprio motivo, as próprias causas e a própria reação. Com um só, é
-a tela de sempre, que é o caso de agora em diante.
-
-> Buraco na fila é permitido; sobreposição não. Apagar ou encerrar um castigo
-> **não** puxa os seguintes pra frente, mantendo o que Encerrar já fazia: um
-> castigo dado com data continua com ela.
-
-Duas invariantes que a edição não pode furar, as duas com teste:
-
-- **Nada é escrito antes de tudo ser conferido.** O `PATCH` valida filho, causas
-  e datas e só então atribui: uma recusa no meio deixaria o castigo meio
-  corrigido — com o filho já trocado e as causas ainda do irmão.
-- **Trocar o filho reconfere as causas** mesmo quando `trombadice_ids` não vem
-  no corpo, porque as antigas passariam a apontar a trombadice de outra criança.
-  Sem lista nova, o `PATCH` responde 400 em vez de gravar um vínculo falso.
-
-`Punishment.is_scheduled_at` é o irmão do `is_active_at`: **dado, mas ainda não
-começou**. Calculado pelo mesmo motivo, e vai no `PunishmentOut` como
-`is_scheduled` — com `is_active` e `ended_early_at`, os três distinguem os
-quatro estados que a tela precisa nomear (valendo, na fila, cumprido, encerrado
-antes). Um enum de status trocaria isso por um campo que todo cliente antigo
-deixaria de entender de uma vez.
-
-`effective_end` é o fim de verdade — `ends_at`, ou a hora em que o pai soltou
-antes. Quem precisa dele é o calendário (em que dias houve castigo) e a fila
-(onde emenda o próximo); `ends_at` sozinho não responde isso, e não é pra
-responder.
-
-### O tipo de trombadice diz quanto custa de castigo
-
-> **Histórico desde 09/12/2026.** Os Combinados trocaram os dias de castigo por
-> minutos de tela (ver "Desconto de tela", abaixo): `dias_de_castigo` e
-> `criar_castigo_automatico` saíram do código, e as três colunas `*_days`
-> ficaram só no banco, sem API nem tela. O que segue explica os castigos em dias
-> que já estão lá.
-
-Era a conta que o pai mais fazia, e fazia no olho: a segunda mentira da semana
-podia sair com o mesmo um dia da primeira ou com cinco, conforme o dia. A decisão
-saiu do caso a caso e foi pro **tipo**, uma vez — três números em
-`TrombadiceCategory`, cadastrados em Tipos (painel) e Configurações → Tipos de
-trombadice (app), como toda coisa do pai:
-
-| campo | o que é | zero quer dizer |
-|---|---|---|
-| `punishment_days` | dias da primeira vez | **este tipo não gera castigo** |
-| `escalation_days` | dias a mais por recorrência acumulada | não cresce |
-| `max_days` | teto | sem teto |
-
-Com isso **registrar a anotação já cria o castigo** (`criar_castigo_automatico`),
-no tamanho certo e em `proximo_inicio` — então trombadice durante castigo emenda
-no fim, nunca em cima. Chamado pela API e pelo painel, pela mesma função.
-
-**Zero é o desligado, não nulo.** Não existe diferença útil entre "sem teto" e
-"teto nenhum", e coluna nula obrigaria o `PATCH` a distinguir "não mexe" de
-"apaga" — a dor que fez `birth_date` ser o único campo do app com
-`@EncodeDefault(ALWAYS)`. De brinde, os três campos são um `<input type=number>`
-e um `OutlinedTextField` sem caso especial.
-
-**A recorrência é calculada, nunca guardada** (`dias_de_castigo`), pelo mesmo
-motivo de `is_active_at`: contador em coluna precisaria de algo rodando pra
-decair e ficaria errado no intervalo entre execuções. A caminhada é sobre as
-anotações daquele filho e daquele tipo, e o nível **sobe a cada ocorrência e cai
-um por dia limpo** — dia em que aquilo não aconteceu.
-
-> O `- 1` na contagem de dias limpos não é descuido: o dia da ocorrência seguinte
-> não é um dia limpo. Segunda e terça seguidas têm **zero** dias limpos entre
-> elas, e é por isso que a recorrência cresce; de segunda a sábado são quatro.
-
-- **A anotação não se conta a si mesma.** `criar_castigo_automatico` pergunta
-  depois de gravar (precisa do id), então passa `ignorando=` o próprio id. Sem
-  isso a primeira vez já saía como recorrência — e a previsão do formulário e o
-  castigo criado davam números diferentes.
-- **Anotação com data futura não cobra recorrência de nada.** O pai registra
-  depois do fato; o que ainda não aconteceu não encarece o de hoje.
-- **O que já foi dado não é recalculado.** Mudar a configuração do tipo, ou
-  corrigir o tipo/data de uma anotação, **não** reescreve o castigo que ela gerou
-  — a criança pode já ter visto. Quem conserta um castigo é Corrigir, que existe
-  exatamente pra isso. Mesmo espírito de `ends_at` sobreviver a Encerrar.
-- **O teto não pode ser menor que os dias base** (400, e a tela recusa antes):
-  os dois números se contradizem, e clampar em silêncio esconderia do pai que ele
-  digitou coisas incompatíveis.
-- **A previsão viaja na lista de tipos**, não numa rota à parte:
-  `GET /api/trombadice-categories?child_id=N` devolve `previsao_dias` e
-  `previsao_nivel` por tipo, na requisição que o formulário já faz. Nulo diz "não
-  perguntei", não "custa zero" — recorrência é por criança, e sem saber de quem
-  não há resposta honesta. No painel, o custo vai no **rótulo da `<option>`**
-  (zero JavaScript, certo no primeiro render) e trocar o filho dispara um `hx-get`
-  que troca só aquele bloco.
-- **Toda instalação existente chega com zero nos três**, e nada gera castigo até
-  o pai preencher. Uma migration que adivinhasse "um dia por mentira" estaria
-  decidindo pela casa dos outros.
-- **Apagar a anotação apaga o castigo dela** (`apagar_castigos_sem_causa`) — sem
-  a causa ele seria um castigo solto, que "castigo sem trombadice não existe"
-  proíbe. Mas só o que ficaria **sem causa nenhuma**: um que o pai depois atrelou
-  a outras trombadices continua existindo, e o campo de origem é que é zerado.
-
-> **`origin_trombadice_id` não tem FK, e isso é deliberado.** O SQLite não faz
-> ALTER de constraint, então acrescentar uma coluna com FK exige o
-> `batch_alter_table` do Alembic, que recria a tabela — e o `DROP TABLE
-> punishments` do meio do caminho, com `PRAGMA foreign_keys=ON` (que
-> `app/database.py` liga), dispara o ON DELETE CASCADE de
-> `punishment_trombadices` e **apaga todos os vínculos de causa da instalação**.
-> Perda de dado real, pega por `tests/test_migrations.py` antes de sair. O
-> comportamento de SET NULL vive na rota, que já precisava decidir o caso difícil
-> acima — o banco não sabe fazer essa conta.
->
-> A mesma armadilha existe hoje na migration `d4e5f6a7b8c9` (a da reação do
-> filho), que usa modo batch em `punishments` — já publicada, e por isso não
-> tocada aqui.
-
-### Castigo é uma fila, não um monte
-
-Aplicar um castigo em cima de outro quer dizer **"mais um dia"**, e é o que
-`proximo_inicio` responde: o começo de um castigo novo é o fim do último daquele
-filho, ou agora, se ele não está de castigo. Emendar na mão obrigaria o pai a
-fazer conta de calendário toda vez que quisesse esticar mais um dia — e é a
-conta que ele mais faz.
-
-- **Quem entra na fila normalmente é o castigo automático.** Desde que o tipo de
-  trombadice tem preço (ver a seção abaixo), registrar a anotação já cria o
-  castigo em `proximo_inicio` — o pai não escolhe data nenhuma no caso comum. O
-  cadastro à mão continua inteiro pro que o automático não cobre.
-- **É o padrão, não uma regra por cima do pai.** Sem `starts_at` no corpo, a API
-  emenda; o app e o painel **já abrem o formulário com esse instante no campo de
-  começo**, e o pai muda à vontade — inclusive pra registrar um castigo que já
-  tinha começado, que é o caso de "Corrigir" acima. Continua sendo possível ter
-  dois valendo ao mesmo tempo; o que muda é que isso deixa de acontecer por
-  descuido.
-- **A fila é por filho**, e quem manda nela é o `effective_end`: um castigo que
-  o pai encerrou já acabou e não segura o próximo.
-- **Encerrar o de agora não puxa o da fila pra frente.** Soltar hoje é sobre
-  hoje; o de amanhã foi dado com data e continua com ela. Puxar reescreveria um
-  castigo que o pai não tocou.
-- **Quem calcula é o servidor, num lugar só** (`proximo_inicio`, em
-  `app/routers/punishments.py`), usado pela API e pelo painel.
-  `GET /api/punishments/proximo-inicio` é a mesma conta pro app — quando o
-  castigo começa é conta de servidor, como toda data neste projeto.
-- **O prazo sugerido é um dia depois do começo**, não um dia depois de agora:
-  emendando num castigo que termina amanhã à noite, sugerir "amanhã" daria um
-  castigo que acaba antes de começar.
-- **Cancelar o da fila é o mesmo Excluir de sempre** — não existe estado
-  "cancelado", pelo mesmo motivo da seção acima.
-
-### O filho só vê o castigo que está valendo
-
-Requisito do usuário, direto: a criança vê **o castigo de agora e mais nada**.
-Nem o histórico do que já cumpriu — ela já sabe o que fez, as anotações
-continuam todas lá, e reler a lista só serve pra remoer —, nem o que está na
-fila, que é planejamento do pai.
-
-Como o filho tem o APK na mão, isso não podia ser filtro de tela: quem corta é
-o servidor, em **toda** leitura que ele alcança (`_so_o_de_agora`). A lista, o
-`/datas`, o `GET` por id e até reagir passam pelo mesmo corte — pedir por id não
-pode ser a porta dos fundos da lista.
-
-- **A lista continua respondendo pro filho, só que com o de agora**, em vez de
-  virar 403. Um APK antigo que ainda chama `/api/punishments` mostra o castigo
-  certo em vez de uma tela mentindo "você não está de castigo".
-- **`unseen` conta só castigo que está valendo.** Avisar de um castigo da fila
-  seria notificação sem tela pra abrir — e, de brinde, o aviso sai sozinho na
-  hora em que ele começa, que é quando a contagem sobe.
-- **Castigo da fila não carimba `seen_at`.** "O filho viu" tem que continuar
-  verdade; carimbar o que ele nem recebeu viraria mentira pro pai. Pelo mesmo
-  motivo, o cartão do pai não diz "ainda não viu" num castigo da fila: seria
-  cobrança de uma coisa impossível.
-
-### Conquista é o mesmo registro com outro sinal
-
-`Trombadice.kind` (`trombadice` | `conquista`). Mesma tabela, mesmas colunas,
-mesmos filtros e mesmo calendário — **duas tabelas obrigariam a duplicar filtro,
-edição e relatório**, e a responder duas vezes "o que aconteceu no dia 5".
-
-> O nome da tabela ficou de quando só havia trombadice. Já houve um
-> `events` → `trombadices`; renomear de novo custaria mais do que explica.
-
-Regras que caem daí, todas com teste:
-- **Cada lista serve a um tipo de registro.** Trombadice usa a lista cadastrada
-  pelo pai; conquista, o enum `ConquistaCategory` — "falta de respeito" não
-  descreve coisa boa. Mandar a do outro tipo é 422 na API e ignorado no painel.
-- **Conquista não se atrela a tarefa.** Tarefa registra o que **não** foi
-  cumprido; o vínculo diria o contrário do que significa.
-- **Castigo não pode vir de conquista.** Se pudesse, seria erro de digitação
-  virando punição.
-- **O tipo não se edita.** Errou, apaga e cadastra de novo — reescrever isso
-  mudaria o significado de um registro que a criança já pode ter visto.
-- **O relatório conta as duas separadas.** Somar coisa boa com coisa ruim daria
-  um número que não responde nenhuma das duas perguntas. "Maior sequência
-  limpa" e "não vistas" continuam sendo sobre trombadice.
-
-Na tela, a conquista se distingue por **cor e ícone**, não só por texto: numa
-lista misturada o pai precisa bater o olho e ver o que é bom sem ler. No painel
-o formulário manda **as duas listas de categoria** e o servidor lê só a do tipo
-escolhido — assim nenhuma precisa ser desabilitada no navegador, e sem `:has()`
-as duas aparecem e continua funcionando.
-
-### O tipo da trombadice é lista do pai; o da conquista não
+### O tipo da trombadice é lista do pai
 
 `models.TrombadiceCategory` (tabela `trombadice_categories`): o pai cadastra os
 tipos, e a tela de anotação vira **escolher um deles + detalhes opcionais**. Era
 um enum fechado de oito valores; virou tabela porque cada casa repete as mesmas
 coisas e quem sabe quais são é quem convive — a lista útil não é a que o app
-imaginou. Cadastro em **Tipos** no painel e em Configurações → Tipos de
-trombadice no app, como toda coisa do pai.
+imaginou. Cadastro em **Combinados** no painel e em Configurações → Combinados
+no app, como toda coisa do pai.
 
 - **Ninguém apaga tipo em uso.** A FK é `RESTRICT` e a rota devolve 409; o
   caminho é `is_active = false`, que tira da hora de registrar e continua
-  nomeando o que já foi registrado (mesma ideia da tarefa pausada). As duas
+  nomeando o que já foi registrado. As duas
   telas escondem o botão de excluir do que está em uso — `em_uso` vem na
   resposta justamente para isso, senão o botão só entregaria erro.
 - **Nome único**, sem diferenciar maiúscula: dois "Mentira" partiriam o
@@ -648,25 +260,19 @@ trombadice no app, como toda coisa do pai.
   não uma cópia do nome.
 - **A ordem é do pai** (`position`, com o nome desempatando). Era a ordem do
   enum, do mais comum ao menos.
-- **E é o tipo que diz quanto custa de castigo** — ver "O tipo de trombadice diz
-  quanto custa de castigo", acima. Foi o que transformou a lista de "o que
-  aconteceu" em "o que aconteceu e o que isso vale".
+- **E é o tipo que diz quanto custa e o que premia** — ver "Combinados", abaixo.
+  Foi o que transformou a lista de "o que aconteceu" em "o que aconteceu e o que
+  isso vale".
 - **A lista inicial é a antiga**, com os mesmos oito nomes: a migration
   transforma os valores gravados nas oito primeiras linhas, e uma instalação
   nova recebe as mesmas na criação da conta do pai (`app/categorias.py`).
   Semeada **uma vez**, no setup, e não a cada subida — senão reapareceria o que
   ele apagou de propósito.
 
-**Conquista continua com enum fechado** (`ConquistaCategory`, oito valores): ela
-é o pai reconhecendo algo, não uma taxonomia que ele mantém, e ninguém pediu
-para cadastrar essas. Por isso `Trombadice` tem duas colunas para a mesma
-pergunta — `category_id` (a lista do pai) e `conquista_category` (o enum) —,
-cada registro preenche exatamente uma, e a rota recusa a do outro tipo. Mesmo
-padrão de campo-só-de-um-caso de `Task.weekdays`/`day_of_month`.
-
 **Ninguém digita título.** `Trombadice.display_title` é derivado **na leitura**:
 o texto livre quando existe (é o que está gravado no que foi cadastrado antes
-desta mudança), senão o nome da tarefa atrelada, senão o nome do tipo. Gravado,
+desta mudança), senão o nome da tarefa atrelada (registro antigo), senão o
+nome do tipo. Gravado,
 ele continuaria dizendo "Mentira" depois de o pai corrigir o tipo para "Birra".
 Daí caem duas coisas: a busca por palavra também procura no **nome do tipo**
 (senão procurar "mentira" não acharia as anotações de tipo "Mentira"), e a
@@ -752,7 +358,7 @@ exatamente onde antes nascia o castigo em dias, que **não nasce mais**.
   onde a regra manda, depois do outro, e do bônus por último. O que não coube
   passa pro dia seguinte até `carry_max_days` dias seguidos zerados; o resto cai.
   Por isso a conta caminha desde o primeiro desconto, e não olha só o dia.
-- **O filho só vê o de hoje**, cortado no servidor como o castigo: `/api/hoje`
+- **O filho só vê o de hoje**, cortado no servidor: `/api/hoje`
   ignora `dia` e `child_id` vindos dele, e `/api/screen-penalties` devolve só os
   de hoje que valem. Os dois carimbam `seen_at`, como toda leitura do filho.
   `/api/unseen` conta `descontos_novos` (só de hoje), com canal próprio
@@ -760,10 +366,8 @@ exatamente onde antes nascia o castigo em dias, que **não nasce mais**.
 - **`trombadice_id` é CASCADE**, numa tabela nova — sem a armadilha do modo batch.
   Mas a armadilha passa a valer **pela `trombadices`**: uma migration em modo
   batch nela apagaria todos os descontos.
-- **Castigo em dias continua lendo e escrevendo pela API** (APK antigo, e o pai
-  pode corrigir/excluir o que já existe), mas sai de vista: a aba Castigo virou
-  **Hoje** no app, e no painel `/` virou Hoje e "Castigos" virou "Descontos". Os
-  castigos antigos ficam a um link dali (só pro pai).
+- **Castigo em dias saiu de vez** (ver "Escopo"): sem rota, sem tela. No painel
+  `/` é o Hoje e "Descontos" ocupa o lugar de "Castigos".
 
 ### Prêmios: o progresso é calculado, o prêmio ganho é gravado
 
@@ -810,21 +414,10 @@ Duas coisas que não se editam, de propósito:
 - **`User.username`** — é o login. Trocar trancaria a criança para fora sem
   aviso nenhum. O nome de exibição, esse sim.
 
-> **`Punishment.starts_at` estava nessa lista e saiu** (06/09/2026), a pedido do
-> usuário e com o caso concreto na mão: ele cadastrou um castigo com a data
-> errada e não teve como consertar. "Quando começou é fato" só vale quando o
-> registro descreve o fato — cadastrado errado, ele já nasceu não descrevendo, e
-> a única saída era Encerrar, que deixava no histórico um castigo "encerrado
-> antes" que nunca existiu. Corrigir a data é justamente o contrário de
-> reescrever a história. Encerrar continua sendo outra coisa e continua
-> preservando o `ends_at` original: aquele castigo aconteceu e foi perdoado.
-
-Ao trocar a periodicidade de uma tarefa, o campo que a nova não usa é **zerado**
-— senão sobra "segunda e quarta" numa tarefa que virou de todo dia.
-
 ### "Visto pelo filho" acontece sozinho, na leitura
 
-`Trombadice.seen_at` e `Punishment.seen_at`, nulo = ainda não viu. Requisito do
+`Trombadice.seen_at`, `ScreenPenalty.seen_at` e `EarnedReward.seen_at`, nulo =
+ainda não viu. Requisito do
 usuário, literal: **"tem que ser automático, sem o filho precisar dizer que
 viu"**. Não existe botão, e nem chamada extra que o app precise lembrar de
 fazer — quem carimba é `app/visto.py`, chamado pelas próprias leituras do filho.
@@ -835,13 +428,9 @@ fazer — quem carimba é `app/visto.py`, chamado pelas próprias leituras do fi
   carimbo — senão "visto às 20h" viraria a hora da última olhada.
 - **Só conta de filho marca, e só o que é dele.** O pai conferindo a lista não
   marca nada; se marcasse, o campo deixaria de responder o que ele pergunta.
-- **`/current` marca só castigo ativo**, porque é só ele que aparece na tela — e
-  marca **todos** os que estão valendo, o que obriga a tela do filho a mostrar
-  todos. Ela lia `active.first()`, então com dois castigos ao mesmo tempo o pai
-  via "visto" num castigo que nunca chegou a aparecer pra criança. O carimbo e a
-  tela têm que concordar sobre o que foi mostrado, senão o campo passa a
-  responder outra coisa. Desde a fila, é também a **única** leitura de castigo
-  que o app do filho faz.
+- **O carimbo e a tela têm que concordar sobre o que foi mostrado.** `/api/hoje`
+  carimba só os descontos de hoje, que é o que a tela dele mostra; carimbar o
+  que não apareceu faria o campo responder outra coisa.
 
 > **É escrita dentro de um GET**, o que normalmente é errado. Vale aqui porque
 > não há cache nem prefetch entre app e servidor (a leitura só acontece com a
@@ -865,21 +454,21 @@ tela de verdade, e o carimbo mentiria pro pai.
 **O som é propriedade do `NotificationChannel`, não da notificação** — então
 "um som por tipo" é obrigatoriamente "um canal por tipo". Daí caem duas coisas:
 
-- **Trombadice e conquista chegam separadas de `/api/unseen`**, mesmo sendo a
-  mesma tabela. Se viessem somadas num só `anotacoes_novas`, não daria pra saber
-  em qual canal avisar.
+- **`/api/unseen` tem um campo por canal** (besteira, desconto, prêmio). Somados,
+  não daria pra saber em qual canal avisar.
 - **Cada categoria vira uma notificação própria, com id próprio.** Juntar tudo
   numa linha só (como era na v1.1.0) tocaria um som só.
 
 > **Canal criado não se edita.** O Android trata som e importância como imutáveis
 > depois que o canal existe e **ignora em silêncio** qualquer tentativa de
 > mudá-los — só quem usa consegue, nas configurações do sistema. Por isso o id
-> carrega sufixo de versão (`castigo_v1`): **trocar o som exige id novo**, senão
+> carrega sufixo de versão (`desconto_v1`): **trocar o som exige id novo**, senão
 > quem já tem o app instalado continua ouvindo o antigo pra sempre. A v1.1.0
-> deixou um canal `novidades` sem som próprio, que hoje é apagado no lugar.
+> deixou um canal `novidades` sem som próprio, que hoje é apagado no lugar, junto
+> com os canais das funções que saíram em 09/12/2026.
 
 **Os sons são sintetizados, não baixados** (`tools/gerar_sons_de_notificacao.py`)
-— mesma escolha do caderno ser desenhado em vez de imagem importada. Nenhuma
+— mesma escolha do anel do Hoje ser desenhado em vez de imagem importada. Nenhuma
 licença de áudio pra rastrear, arquivos de ~20 KB, e o timbre fica ajustável num
 script legível em vez de num binário sem procedência. O script é determinístico:
 rodar de novo não suja o diff.
@@ -937,8 +526,8 @@ filtros: com "agressão" ligado, só acende dia que teve agressão — acender u
 vazio levaria a uma lista vazia, e acender um dia sem agressão seria mentira.
 Dia sem registro é `<span>`, não link, e a cor diz isso antes do clique.
 
-Os filtros de trombadice e de castigo são o **mesmo bloco** (`_filtros.html`):
-as duas telas fazem as mesmas quatro perguntas. Ele vive dentro do `<div>` que o
+Os filtros de anotação e de desconto são o **mesmo bloco** (`_filtros.html`):
+as duas telas fazem as mesmas perguntas. Ele vive dentro do `<div>` que o
 HTMX troca e herda de lá o `hx-target`; quem inclui passa o `url()`. Montar
 endereço no template vira sopa de `if` com um `&` esquecido em algum ramo, então
 isso é feito em Python (`_construtor_de_url`).
@@ -1093,21 +682,17 @@ construção deixava o feed desatualizado depois de cadastrar, editar ou excluir
 — bug observado ao vivo (o evento entrava no servidor e a lista continuava
 "Nada registrado ainda").
 
-### Nav bar cheia; o que não coube mora em Configurações
+### Nav bar: três abas; o resto mora em Configurações
 
-Anotações · Tarefas · Hoje · Pedidos · Ajustes, iguais pros dois papéis — o
-que muda é o conteúdo, não a estrutura. **Cinco é o teto do `NavigationBar` do
-Material3**, e já é apertado num celular estreito, então tudo o que veio depois
-entra como item dentro de Configurações: Contas, Frases, **Combinados** (os
-tipos de trombadice com o que custam e premiam), Relatório (só pro pai) e **Assuntos pra conversar** (a única que os dois papéis
-alcançam).
+**Hoje · Anotações · Ajustes**, iguais pros dois papéis — o que muda é o
+conteúdo, não a estrutura. O Hoje vem primeiro e é onde o app abre: é a pergunta
+que o app existe pra responder. O resto do pai mora em Configurações: Contas,
+Frases, **Combinados** (as besteiras com o que custam e premiam) e Relatório.
 
 A aba **Hoje** responde uma coisa só, e responde grande: quanto de tela sobrou
 hoje, e de onde (videogame, celular, bônus, o que veio de ontem). Embaixo, os
 descontos do dia. O número vem pronto de `/api/hoje` — o app não soma nada. O
-filho vê sem botão nenhum; o pai escolhe o filho, perdoa, corrige e exclui, e
-alcança dali a antiga tela de Castigo (`PunishmentScreen`, agora fora da nav
-bar), que continua com valendo agora, fila e histórico dos castigos em dias.
+filho vê sem botão nenhum; o pai escolhe o filho, perdoa, corrige e exclui.
 
 ### i18n: só português
 

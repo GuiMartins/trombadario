@@ -1,5 +1,4 @@
-{# Filtros de trombadices e de castigos - as duas páginas fazem as mesmas
-   perguntas (de quem, que tipo, que dia, que palavra), então o bloco é um só.
+{# Filtros da lista de anotações: de quem, que tipo, que dia, que palavra.
 
    Fica sempre dentro do `<div>` que o HTMX troca, e por isso não precisa saber
    qual é: os atributos `hx-target`/`hx-select` vêm por herança de lá. O `url()`
@@ -14,24 +13,8 @@
   {% endfor %}
 </div>
 
-{# Só na tela de trombadices: castigo sempre vem de trombadice, então filtrar
-   castigo por tipo não faria pergunta nenhuma. #}
-{% if tipos %}
 <div class="filtros">
-  <a href="{{ url(kind=None) }}" hx-get="{{ url(kind=None) }}"
-     class="{% if not tipo_escolhido %}ativo{% endif %}">Tudo</a>
-  {% for valor, rotulo in tipos.items() %}
-  <a href="{{ url(kind=valor.value, category=None) }}" hx-get="{{ url(kind=valor.value, category=None) }}"
-     class="{% if tipo_escolhido == valor %}ativo{% endif %}">{{ rotulo }}s</a>
-  {% endfor %}
-</div>
-{% endif %}
-
-<div class="filtros">
-  {# Cada chip já vem com o endereço montado: ele mexe em dois parâmetros (liga
-     o da lista dele, desliga o da outra) e Jinja não desempacota kwargs. Ver
-     `_chips_de_categoria` em routes.py. #}
-  <a href="{{ url(category_id=None, conquista_category=None) }}" hx-get="{{ url(category_id=None, conquista_category=None) }}"
+  <a href="{{ url(category_id=None) }}" hx-get="{{ url(category_id=None) }}"
      class="{% if not filtrando_categoria %}ativo{% endif %}">Qualquer tipo</a>
   {% for chip in chips_categoria %}
   <a href="{{ chip.url }}" hx-get="{{ chip.url }}"
@@ -44,7 +27,6 @@
 <form method="get" action="{{ pagina_url }}" class="busca">
   {% if selected_child %}<input type="hidden" name="child_id" value="{{ selected_child }}">{% endif %}
   {% if category_id %}<input type="hidden" name="category_id" value="{{ category_id }}">{% endif %}
-  {% if conquista_category %}<input type="hidden" name="conquista_category" value="{{ conquista_category.value }}">{% endif %}
   <input type="text" name="q" value="{{ busca }}" placeholder="{{ placeholder_busca }}">
   <button class="mini secundario">Buscar</button>
   {% if busca %}<a class="mini secundario" href="{{ url(q=None) }}">Limpar</a>{% endif %}

@@ -1,16 +1,12 @@
-/* Identidade de caderno de papel, a mesma do app Android. As cores saíram
-   amostradas do mockup do usuário, não do olhômetro.
+/* Visual "placar", o mesmo do app Android: superfície lisa sobre fundo neutro,
+   uma fonte só (Figtree) e números grandes. Cada cor tem papel fixo: vermelho é
+   a marca e o desconto, teal é coisa boa (prêmio), índigo é videogame, âmbar é
+   bônus e "a entregar". Os hex são os mesmos de ui/theme/Color.kt.
    Nada de CDN: o ZimaOS pode estar sem internet e a página tem que abrir. */
 
 @font-face {
-  font-family: "Caveat Brush";
-  src: url("/static/fonts/caveat-brush.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("/static/fonts/nunito.woff2") format("woff2");
+  font-family: "Figtree";
+  src: url("/static/fonts/figtree.woff2") format("woff2");
   font-weight: 300 900;
   font-display: swap;
 }
@@ -21,71 +17,64 @@
    segunda é a de verdade. Navegador que não conhece `light-dark()` descarta a
    segunda e fica com a clara - a página continua inteira, só não escurece. O
    contrário (um bloco `@media` separado) obrigaria a manter duas listas de
-   cores em sincronia na mão. */
+   cores em sincronia na mão. Os contrastes estão em tests/test_contraste.py. */
 :root {
-  /* É isto que o alternador do topo muda: com `light-dark()`, trocar o
-     color-scheme troca a paleta toda. */
+  /* É isto que o alternador muda: com `light-dark()`, trocar o color-scheme
+     troca a paleta toda. */
   color-scheme: light dark;
 
-  --paper: #fbf4e2;
-  --paper: light-dark(#fbf4e2, #241e18);
-  --rule: #e6d9b8;
-  --rule: light-dark(#e6d9b8, #3a3026);
-  --margin-line: #e7a79a;
-  --margin-line: light-dark(#e7a79a, #7a4a42);
-  --card: #fffdf7;
-  --card: light-dark(#fffdf7, #2e2721);
-  --note: #fff0c2;
-  --note: light-dark(#fff0c2, #3d3320);
-  --note-border: #fde4ab;
-  --note-border: light-dark(#fde4ab, #5c4a2a);
-  --ink: #3a2e22;
-  --ink: light-dark(#3a2e22, #f2e7d5);
-  /* Não é o tom do mockup (#8a7357): aquele reprovava em contraste nas três
-     superfícies (4,10 no papel, 4,42 no card, 3,96 no recado; mínimo 4,5).
-     Este dá 5,8 / 6,3 / 5,6. No escuro, 5,3 a 7,1. */
-  --ink-soft: #6f5c40;
-  --ink-soft: light-dark(#6f5c40, #b8a88e);
-  /* Duas intensidades da mesma caneta, por contraste medido: --marker é a cor
-     exata do mockup (3,3:1 no papel - só serve para texto grande) e
-     --marker-ink é a mesma matiz mais funda (4,9:1 no papel, 5,4:1 com branco
-     por cima), usada em tudo que é lido de perto. No escuro o papel já é
-     escuro, então o mesmo tom claro serve para os dois. */
-  --marker: #e8562d;
-  --marker: light-dark(#e8562d, #ff8a5e);
-  --marker-ink: #c13a14;
-  --marker-ink: light-dark(#c13a14, #ff8a5e);
-  --on-marker: #ffffff;
-  --on-marker: light-dark(#ffffff, #4a1600);
-  /* Os mesmos dois tons do app (`ConquistaTeal`/`ConquistaTealDark`). O teal do
-     mockup (#40a4a1) foi usado cru aqui e reprovava no claro: 2,9:1 sobre o
-     card, tanto como texto ("★ 02/08 às 09:00") quanto como borda do cartão de
-     conquista. Estes dão 4,7 no claro e 8,3 no escuro. */
-  --teal: #2e7d7b;
-  --teal: light-dark(#2e7d7b, #6fd3d0);
-  --amber: #e0a030;
-  /* O âmbar é o mesmo nos dois temas, então o que se escreve em cima dele
-     também é. Seguindo `--ink`, o dia com registro sob o mouse dava 1,9:1 no
-     escuro - a letra sumia no meio do amarelo. */
-  --on-amber: #3a2e22;
-  --coral: #e4634f;
+  --bg: #f5f5f2;
+  --bg: light-dark(#f5f5f2, #111113);
+  --card: #ffffff;
+  --card: light-dark(#ffffff, #1b1b1f);
+  /* Chip, trilho de barra, botão tonal, campo de formulário dentro do cartão. */
+  --card-2: #ecece7;
+  --card-2: light-dark(#ecece7, #26262c);
+  --ink: #18181b;
+  --ink: light-dark(#18181b, #f3f3f4);
+  --ink-soft: #5c5c66;
+  --ink-soft: light-dark(#5c5c66, #a9a9b3);
+  --line: #ddddd7;
+  --line: light-dark(#ddddd7, #2e2e35);
+  /* Borda de campo: delimita componente, então 3:1 contra o cartão basta. */
+  --outline: #85858f;
+  --outline: light-dark(#85858f, #7a7a85);
+
+  --brand: #ba3216;
+  --brand: light-dark(#ba3216, #ff8f73);
+  --on-brand: #ffffff;
+  --on-brand: light-dark(#ffffff, #3a0b00);
+  /* "Selecionado": item ativo do menu, filtro ligado, ícone de desconto. */
+  --brand-soft: #ffe2d9;
+  --brand-soft: light-dark(#ffe2d9, #4a1a0e);
+  --on-brand-soft: #5a1606;
+  --on-brand-soft: light-dark(#5a1606, #ffd9ce);
+
+  --teal: #0d6e66;
+  --teal: light-dark(#0d6e66, #5edccb);
+  --teal-soft: #d5f5ee;
+  --teal-soft: light-dark(#d5f5ee, #0e3b36);
+  --on-teal-soft: #0b4a44;
+  --on-teal-soft: light-dark(#0b4a44, #c6f5ec);
+  --indigo: #4f46e5;
+  --indigo: light-dark(#4f46e5, #a5b4fc);
+  --amber: #8f5208;
+  --amber: light-dark(#8f5208, #fbbf24);
+  --amber-soft: #ffefc7;
+  --amber-soft: light-dark(#ffefc7, #3a2c0a);
+  --on-amber-soft: #5c3400;
+  --on-amber-soft: light-dark(#5c3400, #ffe6a8);
   --danger: #b3261e;
   --danger: light-dark(#b3261e, #ffb4ab);
-  --radius: 16px;
-  --rule-gap: 32px;
-  --margin-x: 24px;
-  /* Largura da folha. Em monitor largo ela para de esticar e centraliza, com a
-     mesa aparecendo dos lados - senão a margem ficaria colada na borda da
-     janela enquanto o texto estaria no meio. Mesmo raciocínio do app. */
-  --page-max: 68rem;
-  --desk: #e7d9bc;
-  --desk: light-dark(#e7d9bc, #17120e);
-  --hand: "Caveat Brush", "Segoe Script", cursive;
-  --sans: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius: 20px;
+  --radius-sm: 14px;
+  --side: 15rem;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* O alternador do topo. Sem escolha feita, quem manda é o sistema - inclusive
-   quando ele troca sozinho ao anoitecer. */
+/* O alternador da lateral. Sem escolha feita, quem manda é o sistema -
+   inclusive quando ele troca sozinho ao anoitecer. */
 :root[data-tema="claro"] { color-scheme: light; }
 :root[data-tema="escuro"] { color-scheme: dark; }
 
@@ -94,177 +83,167 @@
 body {
   margin: 0;
   font-family: var(--sans);
+  font-size: 16px;
   color: var(--ink);
-  line-height: 1.6;
-  /* A folha: pauta horizontal + margem vertical, desenhadas com gradiente em
-     vez de imagem - assim acompanham qualquer altura de página sem esticar. */
-  background-color: var(--desk);
-  background-image:
-    linear-gradient(var(--margin-line), var(--margin-line)),
-    repeating-linear-gradient(
-      var(--paper) 0,
-      var(--paper) calc(var(--rule-gap) - 1px),
-      var(--rule) calc(var(--rule-gap) - 1px),
-      var(--rule) var(--rule-gap)
-    ),
-    linear-gradient(var(--paper), var(--paper));
-  background-size:
-    2px 100%,
-    min(100%, var(--page-max)) 100%,
-    min(100%, var(--page-max)) 100%;
-  background-position:
-    calc(50% - min(50%, var(--page-max) / 2) + var(--margin-x)) 0,
-    center 0,
-    center 0;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  line-height: 1.55;
+  background: var(--bg);
 }
 
-/* ---------- virar a página ---------- */
+a { color: var(--brand); }
 
-/* A mesma virada do app: a folha gira presa pela lombada, do lado da margem
-   vermelha, e a de baixo assenta. Sai de graça na navegação normal do
-   navegador, sem uma linha de JavaScript.
-
-   Quem não tem suporte a view transitions simplesmente troca de página do jeito
-   de sempre - por isso não há nada aqui de que a página dependa para funcionar. */
+/* Troca de página com o fade padrão do navegador. Quem não tem suporte troca de
+   página do jeito de sempre - nada aqui é necessário pra página funcionar. */
 @view-transition { navigation: auto; }
 
-@keyframes folha-virando {
-  from { transform: perspective(1400px) rotateY(0deg); }
-  to   { transform: perspective(1400px) rotateY(92deg); }
+/* ---------- casca: lateral + conteúdo ---------- */
+
+.casca { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
+
+.lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1.1rem 0.75rem;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
 }
 
-@keyframes folha-assentando {
-  from { transform: perspective(1400px) rotateY(-5deg); }
-  to   { transform: perspective(1400px) rotateY(0deg); }
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  /* A lombada é a esquerda, como no caderno. */
-  transform-origin: left center;
-  animation-duration: 360ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  animation-fill-mode: both;
-  /* Substitui o esmaecimento que o navegador faria sozinho. */
-  mix-blend-mode: normal;
-}
-
-/* A que sai é a que levanta, então fica por cima. */
-::view-transition-old(root) { animation-name: folha-virando; z-index: 2; }
-::view-transition-new(root) { animation-name: folha-assentando; z-index: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none; }
-}
-
-/* ---------- topo ---------- */
-
-header.topo {
+.lateral .marca {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-  padding: 0.9rem 1.5rem 0.9rem 3rem;
-  background: var(--card);
-  border-bottom: 2px solid var(--note-border);
-}
-
-header.topo .marca {
-  font-family: var(--hand);
-  font-size: 1.9rem;
-  color: var(--marker);
-  line-height: 1;
-}
-
-header.topo nav { display: flex; gap: 1.1rem; flex-wrap: wrap; }
-header.topo nav a {
-  color: var(--ink-soft);
+  gap: 0.6rem;
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 0.95rem;
-  padding: 0.2rem 0;
-  border-bottom: 2px solid transparent;
+  padding: 0.25rem 0.6rem 1rem;
 }
-header.topo nav a:hover { color: var(--ink); }
-header.topo nav a.ativo { color: var(--marker-ink); border-bottom-color: var(--marker-ink); }
-header.topo .direita { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+.lateral .marca b {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 1.1rem;
+}
 
-form.tema { display: flex; gap: 0.25rem; }
+.lateral nav { display: flex; flex-direction: column; gap: 2px; }
+.lateral nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.lateral nav a:hover { background: var(--card-2); }
+.lateral nav a.ativo { background: var(--brand-soft); color: var(--on-brand-soft); }
+
+.ic { width: 1.25rem; height: 1.25rem; fill: currentColor; flex: none; }
+.lateral nav a .ic { color: var(--ink-soft); }
+.lateral nav a.ativo .ic { color: var(--on-brand-soft); }
+
+.lateral .rodape {
+  margin-top: auto;
+  padding: 0.9rem 0.6rem 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+.lateral .quem { color: var(--ink-soft); font-weight: 600; }
+.lateral form { margin: 0; }
+.lateral .sair {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.45rem 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+form.tema { display: flex; gap: 2px; padding: 3px; background: var(--card-2); border-radius: 999px; }
 form.tema button {
-  margin-top: 0;
-  padding: 0.2rem 0.7rem;
-  font-size: 0.75rem;
-  border-width: 1px;
+  flex: 1;
+  margin: 0;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 0;
   background: transparent;
   color: var(--ink-soft);
-  border-color: var(--note-border);
 }
-form.tema button.ativo {
-  background: var(--note);
-  color: var(--ink);
-  border-color: var(--amber);
-}
+form.tema button.ativo { background: var(--card); color: var(--ink); }
 
-/* padding-left maior que --margin-x: a escrita começa depois da linha. */
-main { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.5rem 4rem 3rem; }
+main { max-width: 64rem; padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; }
 
-/* ---------- títulos em letra de mão ---------- */
+/* ---------- títulos ---------- */
 
 h1 {
-  font-family: var(--hand);
-  font-weight: 400;
-  font-size: 2.6rem;
-  color: var(--marker);
-  margin: 0.5rem 0 1.25rem;
+  font-weight: 800;
+  font-size: 2.2rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 0.5rem;
   line-height: 1.1;
 }
 
 h2 {
-  font-family: var(--hand);
-  font-weight: 400;
-  font-size: 1.8rem;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
   color: var(--ink);
   margin: 2rem 0 0.75rem;
   line-height: 1.2;
 }
 
-/* ---------- cards ---------- */
+main > p.sub:first-of-type { margin-top: 0; }
+
+/* ---------- cartões ---------- */
 
 .cartao {
   background: var(--card);
-  border: 1px solid var(--note-border);
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
   margin-bottom: 0.75rem;
 }
 
-.cartao .quando { color: var(--marker-ink); font-size: 0.85rem; font-weight: 700; }
+.cartao .quando { color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; }
 .cartao .titulo { font-weight: 700; margin: 0.15rem 0; }
-.cartao .sub { color: var(--ink-soft); font-size: 0.9rem; }
+.cartao p { margin: 0.2rem 0 0; }
+.cartao > :first-child { margin-top: 0; }
+.sub { color: var(--ink-soft); font-size: 0.92rem; }
 
 .linha { display: flex; gap: 1rem; align-items: flex-start; }
 .linha > .cresce { flex: 1; min-width: 0; }
 
 .etiqueta {
   display: inline-block;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--note);
+  font-size: 0.78rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 8px;
+  background: var(--card-2);
   color: var(--ink);
   font-weight: 700;
-  border: 1px solid var(--note-border);
+  white-space: nowrap;
 }
-.etiqueta.ativo { background: var(--marker-ink); color: var(--on-marker); border-color: var(--marker-ink); }
-.etiqueta.fim { background: transparent; color: var(--ink-soft); }
-/* "É hoje!" no cartão da conta, quando é o aniversário do filho. Reusa o par do
-   `.ativo` (--marker-ink com --on-marker por cima), que test_contraste.py já
-   mede: a etiqueta precisa pular aos olhos no meio das outras e a paleta não
-   ganha cor nova só por causa disso. */
-.etiqueta.festa { background: var(--marker-ink); color: var(--on-marker); border-color: var(--marker-ink); }
+.etiqueta.ativo { background: var(--brand-soft); color: var(--on-brand-soft); }
+.etiqueta.fim { background: transparent; color: var(--ink-soft); text-decoration: line-through; }
+/* "É hoje!" no cartão da conta e "a entregar" no Hoje: coisa especial, âmbar. */
+.etiqueta.festa { background: var(--amber-soft); color: var(--on-amber-soft); }
 
 .cartao details.resposta summary {
   cursor: pointer;
@@ -275,32 +254,30 @@ h2 {
 }
 .cartao details.resposta[open] summary { margin-bottom: 0.25rem; }
 
-/* ---------- formulários: o bloco é o recado colado na página ---------- */
+/* ---------- formulários ---------- */
 
 form.bloco {
-  background: var(--note);
-  /* Tracejado, como um pedaço recortado - é o card de destaque do mockup. */
-  border: 2px dashed var(--note-border);
+  background: var(--card);
   border-radius: var(--radius);
   padding: 1.25rem 1.5rem 1.5rem;
   margin-bottom: 1.75rem;
 }
 
-label { display: block; font-size: 0.85rem; font-weight: 700; margin: 0.9rem 0 0.3rem; }
+label { display: block; font-size: 0.88rem; font-weight: 700; margin: 0.9rem 0 0.3rem; }
 
 input[type="text"], input[type="password"], input[type="number"],
-input[type="datetime-local"], select, textarea {
+input[type="datetime-local"], input[type="date"], select, textarea {
   width: 100%;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--note-border);
-  border-radius: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--ink);
   font: inherit;
 }
-input:focus, select:focus, textarea:focus {
-  outline: 2px solid var(--marker-ink);
-  outline-offset: 1px;
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 textarea { min-height: 5rem; resize: vertical; }
 
@@ -309,19 +286,6 @@ textarea { min-height: 5rem; resize: vertical; }
    `opacity: 1` é por causa do Firefox, que ainda aplica 0.54 por cima. */
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 
-/* Campo que só aparece quando a escolha ao lado pede por ele. Sem JavaScript:
-   `:checked` acompanha o <select> em tempo real e `:has()` deixa o formulário
-   reagir sozinho.
-
-   O @supports não é enfeite - sem ele, um navegador que não conhece `:has()`
-   entenderia o `display: none` e esconderia o campo para sempre. Assim, quem
-   não tem suporte vê os dois campos, que é exatamente como era antes. */
-@supports selector(:has(*)) {
-  .so-semanal, .so-mensal { display: none; }
-  form:has(#periodicity option[value="weekly"]:checked) .so-semanal { display: block; }
-  form:has(#periodicity option[value="monthly"]:checked) .so-mensal { display: block; }
-}
-
 .dias { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
 .dias label { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-weight: 400; }
 
@@ -329,37 +293,39 @@ textarea { min-height: 5rem; resize: vertical; }
 
 button {
   font: inherit;
-  font-weight: 800;
-  padding: 0.6rem 1.4rem;
-  border: 2px solid var(--marker-ink);
+  font-weight: 700;
+  padding: 0.6rem 1.3rem;
+  border: 0;
   border-radius: 999px;
-  background: var(--marker-ink);
-  color: var(--on-marker);
+  background: var(--brand);
+  color: var(--on-brand);
   cursor: pointer;
   margin-top: 1rem;
 }
 button:hover { filter: brightness(1.08); }
-button.secundario { background: transparent; color: var(--marker-ink); }
-button.perigo { background: transparent; color: var(--danger); border-color: var(--danger); }
-button.mini { padding: 0.3rem 0.9rem; font-size: 0.8rem; margin-top: 0; border-width: 1px; }
+/* Secundário é tonal (cinza), não contorno: a ação principal fica sendo a única
+   pintada de vermelho na tela. */
+button.secundario { background: var(--card-2); color: var(--ink); }
+button.secundario:hover { filter: none; background: var(--line); }
+button.perigo { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+button.mini { padding: 0.35rem 0.9rem; font-size: 0.85rem; margin-top: 0; }
 
 /* Um <a> que precisa parecer botão: editar recarrega a página (o formulário lá
    de cima tem que vir preenchido), então é link e não submit. */
 a.mini {
   display: inline-block;
   text-decoration: none;
-  font-weight: 800;
-  font-size: 0.8rem;
-  padding: 0.3rem 0.9rem;
-  border: 1px solid var(--marker-ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.9rem;
   border-radius: 999px;
-  color: var(--marker-ink);
-  background: transparent;
+  color: var(--ink);
+  background: var(--card-2);
   white-space: nowrap;
 }
-a.mini:hover { background: var(--note); }
+a.mini:hover { background: var(--line); }
 
-.acoes { display: flex; gap: 0.4rem; align-items: flex-start; }
+.acoes { display: flex; gap: 0.4rem; align-items: flex-start; flex-wrap: wrap; }
 
 .cancelar {
   margin-left: 0.75rem;
@@ -367,48 +333,6 @@ a.mini:hover { background: var(--note); }
   font-size: 0.9rem;
   font-weight: 700;
 }
-
-/* Com tarefa escolhida, título e "de quem" somem: a tarefa já respondeu os
-   dois. Mesmo truque dos campos de periodicidade, e mesma rede de segurança -
-   sem `:has()` os campos ficam visíveis, que é o comportamento antigo. */
-@supports selector(:has(*)) {
-  .sem-tarefa { display: none; }
-  form:has(#task_id option[value=""]:checked) .sem-tarefa { display: block; }
-  /* Editando uma conquista o campo de tarefa nem é renderizado (conquista não
-     se atrela a tarefa), e sem ele a regra de cima nunca casaria - o campo de
-     filho sumiria da tela. */
-  form:not(:has(#task_id)) .sem-tarefa { display: block; }
-
-  /* Cada tipo mostra só o que é dele: a lista de categorias certa, e o campo
-     de tarefa só na trombadice - conquista não se atrela a tarefa. */
-  .so-conquista { display: none; }
-  form:has(input[name="kind"][value="conquista"]:checked) .so-trombadice { display: none; }
-  form:has(input[name="kind"][value="conquista"]:checked) .so-conquista { display: block; }
-}
-
-/* Escolha do tipo: dois botões grandes, porque é a decisão que mais muda o
-   resto do formulário. */
-.tipos { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.3rem; }
-.tipos .tipo {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0.5rem 1.1rem;
-  border: 2px solid var(--note-border);
-  border-radius: 999px;
-  background: var(--card);
-  cursor: pointer;
-  font-weight: 800;
-}
-.tipos .tipo input { margin: 0; }
-.tipos .tipo:has(input:checked) { border-color: var(--marker-ink); color: var(--marker-ink); }
-.tipos .tipo-conquista:has(input:checked) { border-color: var(--teal); color: var(--teal); }
-
-/* A conquista se distingue pela cor da borda e pela estrela, não só pelo
-   texto: o pai bate o olho na lista e vê o que é bom sem ler. */
-.cartao.conquista { border-color: var(--teal); border-left: 4px solid var(--teal); }
-.cartao.conquista .quando { color: var(--teal); }
 
 .busca { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
 .busca input[type="text"] { max-width: 22rem; }
@@ -418,7 +342,6 @@ a.mini:hover { background: var(--note); }
 
 .calendario {
   background: var(--card);
-  border: 1px solid var(--note-border);
   border-radius: var(--radius);
   padding: 0.75rem 1rem 1rem;
   margin-bottom: 1.25rem;
@@ -431,7 +354,7 @@ a.mini:hover { background: var(--note); }
   gap: 0.5rem;
   margin-bottom: 0.6rem;
 }
-.calendario .cabeca span { font-family: var(--hand); font-size: 1.3rem; }
+.calendario .cabeca span { font-weight: 800; font-size: 1.05rem; }
 .calendario .grade {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -440,43 +363,32 @@ a.mini:hover { background: var(--note); }
 }
 .calendario .grade > * {
   padding: 0.35rem 0;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.85rem;
   line-height: 1.2;
 }
-.calendario .cabecalho { color: var(--ink-soft); font-weight: 800; font-size: 0.7rem; }
+.calendario .cabecalho { color: var(--ink-soft); font-weight: 700; font-size: 0.72rem; }
 /* Dia sem registro não é link, e a cor diz isso antes do clique.
    Sem `opacity`: a 55% o número dava 2,4:1 no claro e 3,0:1 no escuro, e o
    calendário é quase todo feito desses dias. Quem separa o dia que tem coisa
-   não é o esmaecimento e sim a pílula logo abaixo - fundo, borda e negrito. */
+   não é o esmaecimento e sim a pílula logo abaixo - fundo e negrito. */
 .calendario .vazio { color: var(--ink-soft); }
 .calendario .fora { visibility: hidden; }
-.calendario .hoje { outline: 1px dashed var(--marker-ink); }
+.calendario .hoje { box-shadow: inset 0 0 0 2px var(--outline); }
 .calendario a.tem {
   text-decoration: none;
   font-weight: 800;
-  color: var(--marker-ink);
-  background: var(--note);
-  border: 1px solid var(--note-border);
+  color: var(--on-brand-soft);
+  background: var(--brand-soft);
 }
-.calendario a.tem:hover { background: var(--amber); color: var(--on-amber); }
-.calendario a.tem.escolhido {
-  background: var(--marker-ink);
-  color: var(--on-marker);
-  border-color: var(--marker-ink);
-}
+.calendario a.tem:hover { background: var(--brand); color: var(--on-brand); }
+.calendario a.tem.escolhido { background: var(--brand); color: var(--on-brand); }
 .calendario > a.mini { margin-top: 0.75rem; }
 
-.etiqueta.visto { background: transparent; border-color: var(--teal); color: var(--ink-soft); }
+.etiqueta.visto { background: var(--teal-soft); color: var(--on-teal-soft); }
 
-/* ---------- tarefa feita ---------- */
-
-/* O período de agora está cumprido ou não: é a pergunta que o pai faz de
-   relance, então vem em cor e negrito, antes do histórico. */
-.cartao .sub.feito { color: var(--teal); font-weight: 700; }
-
-/* "desfazer" mora dentro da etiqueta do carimbo. É um <form> (POST, como
-   Pausar e Excluir), não um link: apagar não é navegação. */
+/* "desfazer" mora dentro da etiqueta do carimbo. É um <form> (POST), não um
+   link: apagar não é navegação. */
 .etiqueta.visto form { display: inline; }
 .como-link {
   font: inherit;
@@ -486,7 +398,7 @@ a.mini:hover { background: var(--note); }
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink-soft);
+  color: inherit;
   text-decoration: underline;
 }
 
@@ -500,28 +412,28 @@ a.mini:hover { background: var(--note); }
 }
 .numero {
   background: var(--card);
-  border: 1px solid var(--note-border);
   border-radius: var(--radius);
-  padding: 0.9rem 1rem;
+  padding: 0.9rem 1.1rem;
 }
 .numero strong {
   display: block;
-  font-family: var(--hand);
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--marker-ink);
+  font-weight: 800;
+  font-size: 2.2rem;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
-.numero span { font-size: 0.8rem; color: var(--ink-soft); }
-.numero.alerta { border-color: var(--marker-ink); }
-.numero.conquista { border-color: var(--teal); }
+.numero span { font-size: 0.85rem; color: var(--ink-soft); }
+.numero.alerta strong { color: var(--brand); }
 .numero.conquista strong { color: var(--teal); }
 
-.barras { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+.barras { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
 .barra { display: grid; grid-template-columns: 10rem 1fr 2.5rem; gap: 0.6rem; align-items: center; }
-.barra .rotulo { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barra .trilho { background: var(--note); border: 1px solid var(--note-border); border-radius: 999px; height: 1.1rem; overflow: hidden; }
-.barra .preenchido { display: block; height: 100%; background: var(--marker-ink); }
-.barra .valor { font-weight: 800; font-size: 0.85rem; text-align: right; }
+.barra .rotulo { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra .trilho { background: var(--card-2); border-radius: 999px; height: 0.75rem; overflow: hidden; }
+.barra .preenchido { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+.barra .valor { font-weight: 800; font-size: 0.88rem; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Série diária: uma coluna por dia, incluindo os zerados - é o vazio que
    mostra a sequência limpa. Rola na horizontal em vez de espremer os dias. */
@@ -530,97 +442,174 @@ a.mini:hover { background: var(--note); }
   align-items: flex-end;
   gap: 2px;
   height: 7rem;
-  padding: 0.5rem;
+  padding: 0.75rem;
   background: var(--card);
-  border: 1px solid var(--note-border);
   border-radius: var(--radius);
   overflow-x: auto;
   margin-bottom: 0.5rem;
 }
 .serie .dia { flex: 1 0 6px; height: 100%; display: flex; align-items: flex-end; }
-.serie .coluna { width: 100%; min-height: 2px; background: var(--marker-ink); border-radius: 2px 2px 0 0; }
-
-@media (max-width: 40rem) {
-  .barra { grid-template-columns: 7rem 1fr 2rem; }
-}
+.serie .coluna { width: 100%; min-height: 2px; background: var(--brand); border-radius: 3px 3px 0 0; }
 
 .filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .filtros a {
   text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0.3rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.35rem 0.9rem;
   border-radius: 999px;
-  border: 1px solid var(--note-border);
   background: var(--card);
-  color: var(--ink-soft);
+  color: var(--ink);
 }
-.filtros a.ativo { background: var(--note); color: var(--ink); border-color: var(--amber); }
+.filtros a:hover { background: var(--card-2); }
+.filtros a.ativo { background: var(--brand-soft); color: var(--on-brand-soft); }
 
 .vazio {
   color: var(--ink-soft);
   text-align: center;
   padding: 2.5rem 1rem;
-  font-family: var(--hand);
-  font-size: 1.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
-.erro { color: var(--danger); font-size: 0.9rem; margin-top: 0.75rem; font-weight: 700; }
+.erro { color: var(--danger); font-size: 0.92rem; margin-top: 0.75rem; font-weight: 700; }
 
 .aviso {
-  background: var(--note);
-  border: 1px solid var(--note-border);
-  color: var(--ink);
+  background: var(--amber-soft);
+  color: var(--on-amber-soft);
   padding: 0.85rem 1.1rem;
-  border-radius: var(--radius);
-  font-size: 0.9rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
   margin-bottom: 1.25rem;
 }
+.aviso a { color: inherit; font-weight: 700; }
 
-/* ---------- telas sem barra: setup, login, bloqueio ---------- */
+/* ---------- telas sem lateral: setup, login, bloqueio ---------- */
 
 .centro { max-width: 25rem; margin: 3.5rem auto; padding: 0 1.5rem; }
-.centro h1 { text-align: center; font-size: 3rem; }
+.centro h1 { text-align: center; font-size: 2.6rem; color: var(--brand); }
 .centro p.intro { text-align: center; color: var(--ink-soft); font-size: 0.95rem; }
 .centro form { margin-top: 1.5rem; }
 .centro button { width: 100%; margin-top: 1.75rem; }
-
-@media (max-width: 40rem) {
-  :root { --margin-x: 16px; }
-  header.topo { gap: 0.75rem; padding: 0.75rem 1rem 0.75rem 2.75rem; }
-  header.topo .direita { width: 100%; margin-left: 0; }
-  main { padding: 1.25rem 1rem 3rem 2.75rem; }
-  h1 { font-size: 2.1rem; }
-  .linha { flex-direction: column; gap: 0.5rem; }
-}
 
 /* ---------- Combinados ---------- */
 
 /* Os números de uma besteira lado a lado: cinco campos empilhados fariam a
    ficha virar uma página de rolar. Quebra sozinho em tela estreita. */
 .grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
-input[type="date"] {
-  width: 100%;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--note-border);
-  border-radius: 12px;
-  background: var(--card);
+
+/* ---------- Hoje ---------- */
+
+.saldo-topo {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.saldo-topo .titulo { margin-top: 0; }
+
+/* O anel: o dia inteiro de tela. Cada cor é o que sobrou de uma fonte, o trilho
+   é o que foi descontado. Desenhado em SVG pelo template, sem JavaScript. */
+.anel { position: relative; width: 12rem; aspect-ratio: 1; margin: 0.5rem auto 1rem; }
+.anel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.anel .trilho { stroke: var(--card-2); }
+.anel .gg { stroke: var(--indigo); }
+.anel .gp { stroke: var(--teal); }
+.anel .gb { stroke: var(--amber); }
+.anel .meio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.saldo-total {
+  font-weight: 800;
+  font-size: 2.6rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0;
   color: var(--ink);
-  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.saldo-total.zerado { color: var(--danger); font-size: 1.7rem; }
+.anel .meio .sub { font-size: 0.85rem; }
+
+.fontes { display: grid; gap: 0.5rem; }
+.fonte {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--card-2);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+}
+.fonte .ponto { width: 0.7rem; height: 0.7rem; border-radius: 999px; flex: none; }
+.fonte .ponto.gg { background: var(--indigo); }
+.fonte .ponto.gp { background: var(--teal); }
+.fonte .ponto.gb { background: var(--amber); }
+.fonte b { font-variant-numeric: tabular-nums; }
+.fonte .sub { font-size: 0.85rem; }
+
+.secao { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0 0 0.4rem; }
+.secao .titulo { margin: 0; }
+.secao .total { color: var(--brand); font-weight: 800; white-space: nowrap; }
+
+.linha.desconto { align-items: center; padding: 0.6rem 0; margin: 0; }
+.linha.desconto + .linha.desconto { border-top: 1px solid var(--line); }
+.linha.desconto.perdoado .cresce { color: var(--ink-soft); }
+.linha.desconto.perdoado .cresce b { text-decoration: line-through; }
+.titulo.pequeno { font-size: 1.05rem; margin-top: 1.25rem; }
+.premio { margin-top: 0.75rem; }
+.premio progress {
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--card-2);
+  accent-color: var(--teal);
+  appearance: none;
+}
+.premio progress::-webkit-progress-bar { background: var(--card-2); border-radius: 999px; }
+.premio progress::-webkit-progress-value { background: var(--teal); border-radius: 999px; }
+.premio progress::-moz-progress-bar { background: var(--teal); border-radius: 999px; }
+details.ganhos { margin-top: 1rem; }
+details.ganhos summary { cursor: pointer; color: var(--ink-soft); font-weight: 600; }
+
+/* ---------- tela estreita ---------- */
+
+@media (max-width: 52rem) {
+  .casca { grid-template-columns: minmax(0, 1fr); }
+  .lateral {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lateral .marca { padding: 0.2rem 0.4rem; }
+  .lateral nav { flex-direction: row; overflow-x: auto; order: 3; width: 100%; }
+  .lateral nav a { flex: none; padding: 0.45rem 0.75rem; }
+  .lateral .rodape {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    flex-direction: row;
+    align-items: center;
+  }
+  .lateral .quem { display: none; }
+  main { padding: 1.25rem 1rem 3rem; }
+  h1 { font-size: 1.8rem; }
+  .saldo-topo { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Hoje: o número que importa, grande. */
-.saldo-total {
-  font-family: "Caveat Brush", cursive;
-  font-size: 2.4rem;
-  line-height: 1.1;
-  margin: 0.25rem 0;
-  color: var(--ink);
+@media (max-width: 40rem) {
+  .linha { flex-direction: column; gap: 0.5rem; }
+  .linha.desconto { flex-direction: row; flex-wrap: wrap; }
+  .barra { grid-template-columns: 7rem 1fr 2rem; }
 }
-.linha.desconto { align-items: center; margin-top: 0.5rem; }
-.linha.desconto.perdoado .cresce { text-decoration: line-through; text-decoration-color: var(--ink-soft); }
-.titulo.pequeno { font-size: 1rem; margin-top: 1rem; }
-.premio { margin-top: 0.5rem; }
-.premio progress { width: 100%; height: 0.6rem; accent-color: var(--teal); }
-details.ganhos { margin-top: 1rem; }
-details.ganhos summary { cursor: pointer; color: var(--ink-soft); }

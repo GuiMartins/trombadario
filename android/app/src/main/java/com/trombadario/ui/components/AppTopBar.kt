@@ -15,15 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trombadario.data.remote.UserDto
-import com.trombadario.ui.theme.NotebookGutter
 
 /**
  * A barra de topo repetida em toda tela, agora com o nome de quem está usando
  * o app à direita do título ("Tarefas          Paulo") - pedido do usuário,
  * pra nunca ficar em dúvida em qual conta está aberta.
  *
- * Extraído porque o mesmo bloco (`TopAppBar` + `transparentTopBar()` +
- * `NotebookGutter`) se repetia em ~9 telas.
+ * Extraído porque o mesmo bloco (`TopAppBar` + cores) se repetia em ~9 telas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,8 +32,7 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        colors = transparentTopBar(),
-        modifier = Modifier.padding(start = NotebookGutter),
+        colors = appTopBarColors(),
         navigationIcon = navigationIcon,
         actions = actions,
         title = {

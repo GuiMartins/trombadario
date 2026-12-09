@@ -16,8 +16,6 @@ data class TrombadiceDetailState(
     val event: TrombadiceDto? = null,
     val confirmingDelete: Boolean = false,
     val deleted: Boolean = false,
-    /** Resolvido a partir do task_id, pra tela mostrar nome e não número. */
-    val taskName: String? = null,
 )
 
 class TrombadiceDetailViewModel(
@@ -41,16 +39,7 @@ class TrombadiceDetailViewModel(
             val trombadice = (container.repository.getTrombadice(trombadiceId) as? ApiResult.Success)
                 ?.data
 
-            val taskName = trombadice?.taskId?.let { taskId ->
-                (container.repository.listTasks() as? ApiResult.Success)
-                    ?.data
-                    ?.firstOrNull { it.id == taskId }
-                    ?.name
-            }
-
-            _state.update {
-                it.copy(loading = false, event = trombadice, taskName = taskName)
-            }
+            _state.update { it.copy(loading = false, event = trombadice) }
         }
     }
 

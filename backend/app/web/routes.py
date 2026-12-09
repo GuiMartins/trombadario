@@ -3,15 +3,13 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select
 
 from app.castigos import (
     apagar_castigos_sem_causa,
-    proximo_inicio,
-    sem_sobreposicao,
 )
 from app.combinados import (
     como_funciona,
@@ -26,24 +24,13 @@ from app.combinados import (
 from app.deps import DbSession
 from app.desconto import criar_desconto_automatico, custo, saldo_do_dia
 from app.models import (
-    CONQUISTA_PADRAO,
-    ROTULO_DA_CONQUISTA,
-    Assunto,
-    ConquistaCategory,
     EarnedReward,
     GeneralReward,
     Kind,
-    Pedido,
-    Periodicity,
-    Punishment,
-    RequestKind,
-    RequestStatus,
     Role,
     ScreenPenalty,
     ScreenRules,
     SplashMessage,
-    Task,
-    TaskCompletion,
     Trombadice,
     TrombadiceCategory,
     User,
@@ -59,10 +46,8 @@ from app.periodo import (
 )
 from app.premios import registrar_premios
 from app.routers.reports import report
-from app.routers.tasks import estado_da_tarefa
 from app.security import create_access_token, hash_password, verify_password
 from app.setup_state import setup_required
-from app.visto import marcar_assunto_visto, marcar_visto_pai
 from app.web.deps import SESSION_COOKIE, AdminWeb, MaybeUser, RedirectTo
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,16 +55,6 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter(tags=["web"])
 
-WEEKDAY_NAMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
-
-# Como chamar "o período de agora" de cada periodicidade. "Feito neste período"
-# está certo e não é como ninguém fala.
-ROTULO_DO_PERIODO = {
-    Periodicity.DAILY: "hoje",
-    Periodicity.WEEKLY: "hoje",
-    Periodicity.MONTHLY: "este mês",
-    Periodicity.ONCE: "",
-}
 WEEKDAY_INICIAIS = ["S", "T", "Q", "Q", "S", "S", "D"]
 MESES = [
     "janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -89,8 +64,6 @@ MESES = [
 # Janelas do relatório. Uma semana, um mês e um trimestre cobrem "como foi
 # esses dias", "como foi o mês" e "está melhorando?".
 JANELAS = {7: "7 dias", 30: "30 dias", 90: "3 meses"}
-
-TIPO_ROTULOS = {Kind.TROMBADICE: "Trombadice", Kind.CONQUISTA: "Conquista"}
 
 
 def _tipos_de_trombadice(db: DbSession, incluir_inativos: bool = False) -> list[TrombadiceCategory]:
@@ -111,62 +84,12 @@ def _redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url, status_code=303)
 
 
-def _tarefa_do_filho(db: DbSession, task_id: str, child_id: int) -> int | None:
-    """Só aceita a tarefa se ela for daquele filho - atrelar a tarefa de um
-    irmão faria o registro afirmar uma coisa falsa. Na dúvida, sem tarefa."""
-    if not task_id:
-        return None
-    task = db.get(Task, int(task_id))
-    return task.id if task is not None and task.child_id == child_id else None
-
-
-def _campos_da_trombadice(
-    db: DbSession,
-    child_id: int,
-    task_id: str,
-    category_id: str,
-    categoria_conquista: str,
-    kind: str,
-) -> tuple[int, int | None, int | None, ConquistaCategory | None, Kind]:
-    """Resolve filho, tarefa e tipo a partir do que o formulário mandou.
-
-    Com tarefa escolhida, ela é que diz **de quem é** o registro - a tarefa
-    pertence a um filho só. Por isso o campo de filho some da tela quando há
-    tarefa: já está respondido.
-
-    Título não está aqui e não volta: desde que o tipo virou lista cadastrada,
-    o título de tela sai do tipo escolhido (ou do nome da tarefa) na leitura -
-    ver `Trombadice.display_title`.
-    """
-    tipo = Kind(kind) if kind in {k.value for k in Kind} else Kind.TROMBADICE
-
-    # Conquista não se atrela a tarefa: o vínculo existe pra dizer o que **não**
-    # foi cumprido, e diria o contrário do que significa.
-    tarefa = db.get(Task, int(task_id)) if task_id and tipo is Kind.TROMBADICE else None
-    if tarefa is not None:
-        child_id = tarefa.child_id
-
-    if tipo is Kind.CONQUISTA:
-        # O formulário manda as duas listas e só a do tipo escolhido vale. Assim
-        # nenhuma precisa ser desabilitada no navegador: o CSS esconde a outra e
-        # o servidor ignora o que ela mandou.
-        conquista = (
-            ConquistaCategory(categoria_conquista)
-            if categoria_conquista in {c.value for c in ConquistaCategory}
-            else CONQUISTA_PADRAO
-        )
-        return child_id, None, None, conquista, tipo
-
-    # Trombadice: o tipo tem que existir de verdade. Vazio ou inventado devolve
-    # None, e quem chama recusa - sem tipo a anotação não diz o que aconteceu.
+def _tipo_escolhido(db: DbSession, category_id: str) -> int | None:
+    """O tipo tem que existir de verdade. Vazio ou inventado devolve None, e
+    quem chama recusa - sem tipo a anotação não diz o que aconteceu (nem quanto
+    custa)."""
     escolhido = db.get(TrombadiceCategory, int(category_id)) if category_id.isdigit() else None
-    return (
-        child_id,
-        tarefa.id if tarefa is not None else None,
-        escolhido.id if escolhido is not None else None,
-        None,
-        tipo,
-    )
+    return escolhido.id if escolhido is not None else None
 
 
 def _filho_valido(db: DbSession, child_id: str) -> int | None:
@@ -358,11 +281,6 @@ def logout():
 def dashboard(request: Request, db: DbSession, user: AdminWeb):
     """Hoje: o saldo de tela de cada filho e os descontos do dia, pela mesma
     conta da API (`saldo_do_dia`)."""
-    now = datetime.now(UTC)
-    punishments = list(db.scalars(select(Punishment).order_by(Punishment.starts_at.desc())))
-    recentes = list(
-        db.scalars(select(Trombadice).order_by(Trombadice.occurred_at.desc()).limit(10))
-    )
     filhos = _children(db)
     hoje = hoje_local()
     # Grava os prêmios atingidos antes do saldo: o bônus do fim de semana sai
@@ -379,18 +297,23 @@ def dashboard(request: Request, db: DbSession, user: AdminWeb):
         )
         for f in filhos
     }
+    recentes = list(
+        db.scalars(
+            select(Trombadice)
+            .where(Trombadice.kind == Kind.TROMBADICE)
+            .order_by(Trombadice.occurred_at.desc())
+            .limit(10)
+        )
+    )
     return _render(
         request,
         "index.html",
         user=user,
+        recentes=recentes,
         saldos=[(f, saldo_do_dia(db, f.id, hoje)) for f in filhos],
         progresso=progresso,
         ganhos=ganhos,
         hoje=hoje,
-        # Castigo em dias ainda valendo, de antes dos Combinados. Some sozinho
-        # quando o último acabar.
-        ativos=[p for p in punishments if p.is_active_at(now)],
-        recentes=recentes,
         children={c.id: c for c in filhos},
     )
 
@@ -421,7 +344,6 @@ def descontos_page(
         filhos=filhos,
         selected_child=child_id,
         editando=editar,
-        tem_castigo_antigo=db.scalar(select(Punishment.id).limit(1)) is not None,
     )
 
 
@@ -514,33 +436,20 @@ def trombadices_page(
     db: DbSession,
     user: AdminWeb,
     child_id: int | None = None,
-    kind: str | None = None,
     category_id: int | None = None,
-    conquista_category: str | None = None,
     dia: date | None = None,
     q: str | None = None,
     mes: str | None = None,
     editar: int | None = None,
     erro: str | None = None,
 ):
-    conquista = (
-        ConquistaCategory(conquista_category)
-        if conquista_category in {c.value for c in ConquistaCategory}
-        else None
-    )
-    tipo = Kind(kind) if kind in {k.value for k in Kind} else None
-
-    base = select(Trombadice)
+    # Só trombadice: as conquistas de antes dos Combinados ficam no banco e
+    # não aparecem (ver routers/trombadices.py).
+    base = select(Trombadice).where(Trombadice.kind == Kind.TROMBADICE)
     if child_id:
         base = base.where(Trombadice.child_id == child_id)
-    if tipo is not None:
-        base = base.where(Trombadice.kind == tipo)
-    # Dois filtros porque são duas listas: a do pai (trombadice) e o enum
-    # fechado (conquista). Ver o mesmo par em routers/trombadices.py.
     if category_id:
         base = base.where(Trombadice.category_id == category_id)
-    if conquista is not None:
-        base = base.where(Trombadice.conquista_category == conquista)
     if q and (termo := q.strip()):
         alvo = f"%{termo}%"
         nomes = select(TrombadiceCategory.id).where(TrombadiceCategory.name.ilike(alvo))
@@ -565,6 +474,8 @@ def trombadices_page(
     children = _children(db)
     mes_aberto = _mes_pedido(mes, dia)
     editando = db.get(Trombadice, editar) if editar else None
+    if editando is not None and editando.kind is not Kind.TROMBADICE:
+        editando = None
     ativos = _tipos_de_trombadice(db)
     # Corrigir uma anotação de tipo aposentado não pode trocar o que aconteceu:
     # o tipo dela entra na lista do formulário mesmo desativado.
@@ -578,9 +489,7 @@ def trombadices_page(
         "/trombadices",
         {
             "child_id": child_id,
-            "kind": tipo.value if tipo else None,
             "category_id": category_id,
-            "conquista_category": conquista.value if conquista else None,
             "q": q,
             "dia": dia,
             "mes": mes,
@@ -593,19 +502,17 @@ def trombadices_page(
         trombadices=list(db.scalars(query)),
         children=children,
         children_by_id={c.id: c for c in children},
-        tasks=list(db.scalars(select(Task).where(Task.is_active).order_by(Task.name))),
         selected_child=child_id,
         tipos_de_trombadice=do_formulario,
         custo_do_tipo=_custo_dos_tipos(db, do_formulario, filho_do_formulario),
         filho_do_formulario=filho_do_formulario,
         escolhido=None,
-        categorias_conquista=ROTULO_DA_CONQUISTA,
-        chips_categoria=_chips_de_categoria(url, ativos, tipo, category_id, conquista),
-        filtrando_categoria=bool(category_id) or conquista is not None,
+        chips_categoria=[
+            {"url": url(category_id=c.id), "rotulo": c.name, "ativo": category_id == c.id}
+            for c in ativos
+        ],
+        filtrando_categoria=bool(category_id),
         category_id=category_id,
-        conquista_category=conquista,
-        tipos=TIPO_ROTULOS,
-        tipo_escolhido=tipo,
         busca=q or "",
         dia_escolhido=dia,
         agora=_local_input(datetime.now(UTC)),
@@ -671,45 +578,6 @@ def trombadice_tipos_select(
     )
 
 
-def _chips_de_categoria(
-    url,
-    tipos: list[TrombadiceCategory],
-    tipo_escolhido: Kind | None,
-    category_id: int | None,
-    conquista: ConquistaCategory | None,
-) -> list[dict]:
-    """Os chips de filtro por tipo, das duas listas.
-
-    O endereço de cada um sai daqui, e não do template, porque cada chip mexe em
-    **dois** parâmetros: liga o dele e desliga o da outra lista, senão marcar
-    "Mentira" depois de "Foi gentil" pediria as duas coisas ao mesmo tempo e não
-    acharia nada. Jinja não desempacota `**kwargs` numa chamada, então montar
-    isso lá viraria uma sopa de `if`.
-
-    Com um tipo escolhido, só a lista dele: oferecer "falta de respeito" numa
-    lista de conquistas seria oferecer um filtro que nunca acha nada."""
-    chips = []
-    if tipo_escolhido is not Kind.CONQUISTA:
-        chips += [
-            {
-                "url": url(category_id=c.id, conquista_category=None),
-                "rotulo": c.name,
-                "ativo": category_id == c.id,
-            }
-            for c in tipos
-        ]
-    if tipo_escolhido is not Kind.TROMBADICE:
-        chips += [
-            {
-                "url": url(category_id=None, conquista_category=c.value),
-                "rotulo": rotulo,
-                "ativo": conquista is c,
-            }
-            for c, rotulo in ROTULO_DA_CONQUISTA.items()
-        ]
-    return chips
-
-
 def _construtor_de_url(base: str, atual: dict):
     """Devolve uma função que remonta o endereço da página trocando um filtro e
     mantendo os outros.
@@ -746,30 +614,22 @@ def trombadice_create(
     child_id: Annotated[int, Form()],
     occurred_at: Annotated[str, Form()],
     description: Annotated[str, Form()] = "",
-    task_id: Annotated[str, Form()] = "",
-    kind: Annotated[str, Form()] = "trombadice",
     category_id: Annotated[str, Form()] = "",
-    categoria_conquista: Annotated[str, Form()] = "outra_boa",
 ):
-    filho, tarefa, tipo_id, conquista, tipo = _campos_da_trombadice(
-        db, child_id, task_id, category_id, categoria_conquista, kind
-    )
-    if tipo is Kind.TROMBADICE and tipo_id is None:
+    tipo_id = _tipo_escolhido(db, category_id)
+    if tipo_id is None:
         # Sem tipo não sobra registro nenhum: a anotação não diria o que
         # aconteceu. Volta sem gravar, com a página explicando.
         return _redirect("/trombadices?erro=sem-tipo")
 
     trombadice = Trombadice(
-        # Sem título: ele sai do tipo (ou da tarefa) na leitura - ver
-        # `Trombadice.display_title`.
+        # Sem título: ele sai do tipo na leitura - ver `Trombadice.display_title`.
         title="",
         description=description.strip(),
-        kind=tipo,
+        kind=Kind.TROMBADICE,
         category_id=tipo_id,
-        conquista_category=conquista,
         occurred_at=_parse_local(occurred_at),
-        child_id=filho,
-        task_id=tarefa,
+        child_id=child_id,
         author_id=user.id,
     )
     db.add(trombadice)
@@ -790,9 +650,7 @@ def trombadice_edit(
     child_id: Annotated[int, Form()],
     occurred_at: Annotated[str, Form()],
     description: Annotated[str, Form()] = "",
-    task_id: Annotated[str, Form()] = "",
     category_id: Annotated[str, Form()] = "",
-    categoria_conquista: Annotated[str, Form()] = "outra_boa",
 ):
     """Corrigir o que já foi cadastrado - a data errada, o tipo errado, o filho
     errado.
@@ -800,27 +658,19 @@ def trombadice_edit(
     Só o pai chega aqui: `AdminWeb` é a mesma dependência de todo o painel, e o
     painel inteiro é admin-only por decisão de segurança (ver CLAUDE.md)."""
     trombadice = db.get(Trombadice, trombadice_id)
-    if trombadice is None:
+    if trombadice is None or trombadice.kind is not Kind.TROMBADICE:
         return _redirect("/trombadices")
 
-    # O tipo do registro não se edita - trombadice não vira conquista. Vale o
-    # que já está gravado, e a lista de categoria é a dele.
-    filho, tarefa, tipo_id, conquista, _ = _campos_da_trombadice(
-        db, child_id, task_id, category_id, categoria_conquista, trombadice.kind.value
-    )
-    if trombadice.kind is Kind.TROMBADICE and tipo_id is None:
+    tipo_id = _tipo_escolhido(db, category_id)
+    if tipo_id is None:
         return _redirect(f"/trombadices?editar={trombadice_id}&erro=sem-tipo")
 
     # `title` fica como está: em registro antigo é texto escrito à mão, e
     # reescrevê-lo com o nome do tipo apagaria o que o pai contou naquele dia.
     trombadice.description = description.strip()
-    if trombadice.kind is Kind.TROMBADICE:
-        trombadice.category_id = tipo_id
-    else:
-        trombadice.conquista_category = conquista
+    trombadice.category_id = tipo_id
     trombadice.occurred_at = _parse_local(occurred_at)
-    trombadice.child_id = filho
-    trombadice.task_id = tarefa
+    trombadice.child_id = child_id
     # `author_id` fica como está: quem cadastrou continua sendo quem cadastrou.
     db.commit()
     return _redirect("/trombadices")
@@ -1123,393 +973,6 @@ def combinados_folha(
 # --------------------------------------------------------------------------
 
 
-@router.get("/tarefas", response_class=HTMLResponse)
-def tasks_page(
-    request: Request,
-    db: DbSession,
-    user: AdminWeb,
-    child_id: int | None = None,
-    editar: int | None = None,
-):
-    query = select(Task).order_by(Task.is_active.desc(), Task.name)
-    if child_id:
-        query = query.where(Task.child_id == child_id)
-    children = _children(db)
-    editando = db.get(Task, editar) if editar else None
-    tarefas = list(db.scalars(query))
-    hoje = hoje_local()
-    return _render(
-        request,
-        "tarefas.html",
-        user=user,
-        tasks=tarefas,
-        # Se o período de agora já foi cumprido é conta de calendário, não de
-        # template: quem sabe fazer é a mesma função que a API usa, senão o
-        # painel e o app responderiam diferente sobre a mesma tarefa.
-        estado={t.id: estado_da_tarefa(t, hoje) for t in tarefas},
-        rotulo_do_periodo=ROTULO_DO_PERIODO,
-        children=children,
-        children_by_id={c.id: c for c in children},
-        selected_child=child_id,
-        weekday_names=WEEKDAY_NAMES,
-        editando=editando,
-        # A lista de dias vem pronta: comparar dentro do template com o campo
-        # "0,2,4" cru dava um `in` que casava "1" com "10,12".
-        editando_dias=(
-            [int(d) for d in editando.weekdays.split(",") if d] if editando else []
-        ),
-    )
-
-
-@router.post("/tarefas")
-def task_create(
-    db: DbSession,
-    user: AdminWeb,
-    name: Annotated[str, Form()],
-    child_id: Annotated[int, Form()],
-    periodicity: Annotated[str, Form()],
-    description: Annotated[str, Form()] = "",
-    weekdays: Annotated[list[int] | None, Form()] = None,
-    day_of_month: Annotated[str, Form()] = "",
-):
-    period = Periodicity(periodicity)
-    dias = sorted(set(weekdays or [])) if period is Periodicity.WEEKLY else []
-    dia_mes = int(day_of_month) if period is Periodicity.MONTHLY and day_of_month else None
-
-    db.add(
-        Task(
-            name=name.strip(),
-            description=description.strip(),
-            periodicity=period,
-            weekdays=",".join(str(d) for d in dias),
-            day_of_month=dia_mes,
-            child_id=child_id,
-            author_id=user.id,
-        )
-    )
-    db.commit()
-    return _redirect("/tarefas")
-
-
-@router.post("/tarefas/{task_id}/editar")
-def task_edit(
-    task_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    name: Annotated[str, Form()],
-    child_id: Annotated[int, Form()],
-    periodicity: Annotated[str, Form()],
-    description: Annotated[str, Form()] = "",
-    weekdays: Annotated[list[int] | None, Form()] = None,
-    day_of_month: Annotated[str, Form()] = "",
-):
-    task = db.get(Task, task_id)
-    if task is None:
-        return _redirect("/tarefas")
-
-    period = Periodicity(periodicity)
-    task.name = name.strip()
-    task.description = description.strip()
-    task.periodicity = period
-    # Zera o campo que a nova periodicidade não usa, senão sobra lixo de antes:
-    # uma tarefa "todo dia" guardando "segunda e quarta" de quando era semanal.
-    task.weekdays = (
-        ",".join(str(d) for d in sorted(set(weekdays or [])))
-        if period is Periodicity.WEEKLY
-        else ""
-    )
-    task.day_of_month = (
-        int(day_of_month) if period is Periodicity.MONTHLY and day_of_month else None
-    )
-    task.child_id = child_id
-    db.commit()
-    return _redirect("/tarefas")
-
-
-@router.post("/tarefas/{task_id}/toggle")
-def task_toggle(task_id: int, db: DbSession, user: AdminWeb):
-    if (task := db.get(Task, task_id)) is not None:
-        task.is_active = not task.is_active
-        db.commit()
-    return _redirect("/tarefas")
-
-
-@router.post("/tarefas/{task_id}/delete")
-def task_delete(task_id: int, db: DbSession, user: AdminWeb):
-    if (task := db.get(Task, task_id)) is not None:
-        db.delete(task)
-        db.commit()
-    return _redirect("/tarefas")
-
-
-@router.post("/tarefas/{task_id}/conclusoes/{completion_id}/apagar")
-def task_completion_delete(task_id: int, completion_id: int, db: DbSession, user: AdminWeb):
-    """Desmarcar um "feito" - o mesmo que o filho faz pelo app, aqui sem limite
-    de período: o pai corrige qualquer registro, como em todo o resto."""
-    completion = db.get(TaskCompletion, completion_id)
-    if completion is not None and completion.task_id == task_id:
-        db.delete(completion)
-        db.commit()
-    return _redirect("/tarefas")
-
-
-# --------------------------------------------------------------------------
-# Castigos
-# --------------------------------------------------------------------------
-
-
-@router.get("/castigos", response_class=HTMLResponse)
-def punishments_page(
-    request: Request,
-    db: DbSession,
-    user: AdminWeb,
-    child_id: int | None = None,
-    category_id: int | None = None,
-    dia: date | None = None,
-    q: str | None = None,
-    mes: str | None = None,
-    editar: int | None = None,
-    erro: str | None = None,
-):
-    now = datetime.now(UTC)
-
-    base = select(Punishment)
-    if child_id:
-        base = base.where(Punishment.child_id == child_id)
-    if category_id:
-        # Castigo não tem categoria própria: herda a das trombadices que o
-        # causaram. "Filtrar por agressão" quer dizer "castigos que vieram de
-        # alguma agressão", que é a pergunta de verdade.
-        base = base.where(Punishment.trombadices.any(Trombadice.category_id == category_id))
-    if q and (termo := q.strip()):
-        base = base.where(Punishment.reason.ilike(f"%{termo}%"))
-
-    todos = list(db.scalars(base.order_by(Punishment.starts_at.desc())))
-
-    # Todo dia em que houve castigo, não só o de início: senão o calendário não
-    # deixaria clicar no meio de uma semana de castigo.
-    dias_com_registro: set[date] = set()
-    for p in todos:
-        fim = min(p.ended_early_at, p.ends_at) if p.ended_early_at else p.ends_at
-        d = data_local(p.starts_at)
-        while d <= data_local(fim):
-            dias_com_registro.add(d)
-            d += timedelta(days=1)
-
-    if dia is not None:
-        inicio, fim_dia = intervalo(dia, dia)
-        todos = [p for p in todos if p.starts_at < fim_dia and p.ends_at >= inicio]
-
-    children = _children(db)
-    editando = db.get(Punishment, editar) if editar else None
-
-    # A fila de cada filho: quando começaria um castigo aplicado agora. Só
-    # entram os que emendam em algo, porque "começa agora" é o normal e não
-    # precisa ser dito. Uma linha por filho porque o campo "Quem" pode ser
-    # trocado depois de a página carregar - falar só do primeiro seria mentira
-    # metade das vezes.
-    fila = [(c, inicio) for c in children if (inicio := proximo_inicio(db, c.id, now)) > now]
-    # O formulário já vem preenchido com o começo da fila do primeiro filho, que
-    # é o que ele vem com selecionado, e o prazo um dia **depois desse começo**:
-    # emendando num castigo que termina amanhã à noite, sugerir "amanhã" daria
-    # um castigo que acaba antes de começar.
-    comeco_sugerido = proximo_inicio(db, children[0].id, now) if children else now
-    url_castigos = _construtor_de_url(
-        "/castigos",
-        {
-            "child_id": child_id,
-            "category_id": category_id,
-            "q": q,
-            "dia": dia,
-            "mes": mes,
-        },
-    )
-    return _render(
-        request,
-        "castigos.html",
-        user=user,
-        punishments=[(p, p.is_active_at(now), p.is_scheduled_at(now)) for p in todos],
-        children=children,
-        children_by_id={c.id: c for c in children},
-        trombadices=list(
-            db.scalars(select(Trombadice).order_by(Trombadice.occurred_at.desc()).limit(50))
-        ),
-        fila=fila,
-        inicio_sugerido=_local_input(comeco_sugerido),
-        fim_sugerido=_local_input(comeco_sugerido + timedelta(days=1)),
-        editando=editando,
-        editando_trombadices=[t.id for t in editando.trombadices] if editando else [],
-        erro=erro,
-        selected_child=child_id,
-        # Castigo só vem de trombadice, então só a lista dela faz sentido aqui -
-        # não existe castigo por conquista para filtrar.
-        chips_categoria=_chips_de_categoria(
-            url_castigos, _tipos_de_trombadice(db), Kind.TROMBADICE, category_id, None
-        ),
-        filtrando_categoria=bool(category_id),
-        category_id=category_id,
-        conquista_category=None,
-        tipos=None,
-        tipo_escolhido=None,
-        busca=q or "",
-        dia_escolhido=dia,
-        url=url_castigos,
-        **_calendario(_mes_pedido(mes, dia), dias_com_registro),
-    )
-
-
-def _causas(db: DbSession, trombadice_ids: list[int] | None, child_id: int) -> list[Trombadice]:
-    """As trombadices que justificam o castigo, já filtradas pelo filho escolhido
-    - marcar a de um irmão colocaria o nome dele neste castigo.
-
-    Devolve lista vazia quando não sobra nenhuma, e quem chama trata isso como
-    erro: castigo sem causa não existe (ver `_resolve_trombadices` na API)."""
-    if not trombadice_ids:
-        return []
-    chosen = db.scalars(select(Trombadice).where(Trombadice.id.in_(trombadice_ids)))
-    return [t for t in chosen if t.child_id == child_id and t.kind is Kind.TROMBADICE]
-
-
-def _sem_sobreposicao_web(
-    db: DbSession,
-    child_id: int,
-    inicio: datetime,
-    fim: datetime,
-    destino: str,
-    ignorando: int | None = None,
-) -> None:
-    """A mesma checagem da API, traduzida para o jeito do painel: o navegador
-    volta com `?erro=` e a página explica, em vez de ver um JSON de 400.
-
-    Quem decide é `app.castigos.sem_sobreposicao` - a regra vive num lugar só."""
-    try:
-        sem_sobreposicao(db, child_id, inicio, fim, ignorando=ignorando)
-    except HTTPException:
-        raise RedirectTo(destino) from None
-
-
-@router.post("/castigos")
-def punishment_create(
-    db: DbSession,
-    user: AdminWeb,
-    child_id: Annotated[int, Form()],
-    ends_at: Annotated[str, Form()],
-    starts_at: Annotated[str, Form()] = "",
-    reason: Annotated[str, Form()] = "",
-    trombadice_ids: Annotated[list[int] | None, Form()] = None,
-):
-    causas = _causas(db, trombadice_ids, child_id)
-    if not causas:
-        # O navegador não sabe exigir "pelo menos um checkbox marcado", então
-        # quem recusa é o servidor - o mesmo que já recusa na API.
-        raise RedirectTo("/castigos?erro=sem-trombadice")
-
-    # Campo vazio = o castigo entra na fila do filho, mesma regra da API: começa
-    # quando o último dele terminar, ou agora, se ele não está de castigo. O
-    # formulário já vem preenchido com esse instante, então o pai vê onde vai
-    # emendar antes de salvar - e pode mudar, que é o caso de registrar um
-    # castigo que já tinha começado.
-    inicio = (
-        _parse_local(starts_at) if starts_at.strip()
-        else proximo_inicio(db, child_id, datetime.now(UTC))
-    )
-    fim = _parse_local(ends_at)
-    if fim <= inicio:
-        raise RedirectTo("/castigos?erro=fim-antes-do-inicio")
-    # Dois castigos valendo ao mesmo tempo não dizem nada pra criança, que só
-    # pode estar de castigo ou não - a mesma recusa da API.
-    _sem_sobreposicao_web(db, child_id, inicio, fim, destino="/castigos?erro=sobreposicao")
-
-    punishment = Punishment(
-        reason=reason.strip(),
-        starts_at=inicio,
-        ends_at=fim,
-        child_id=child_id,
-        author_id=user.id,
-    )
-    punishment.trombadices = causas
-    db.add(punishment)
-    db.commit()
-    return _redirect("/castigos")
-
-
-@router.post("/castigos/{punishment_id}/editar")
-def punishment_edit(
-    punishment_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    child_id: Annotated[int, Form()],
-    ends_at: Annotated[str, Form()],
-    starts_at: Annotated[str, Form()] = "",
-    reason: Annotated[str, Form()] = "",
-    trombadice_ids: Annotated[list[int] | None, Form()] = None,
-):
-    punishment = db.get(Punishment, punishment_id)
-    if punishment is None:
-        return _redirect("/castigos")
-
-    causas = _causas(db, trombadice_ids, child_id)
-    if not causas:
-        raise RedirectTo(f"/castigos?editar={punishment_id}&erro=sem-trombadice#editar")
-
-    # Quando começou passou a ser editável: cadastrado com a data errada, o
-    # registro já nasceu errado, e a única saída antes disto era Encerrar - o
-    # que deixava no histórico um castigo "cumprido em parte" que nunca houve.
-    inicio = _parse_local(starts_at) if starts_at.strip() else punishment.starts_at
-    fim = _parse_local(ends_at)
-    if fim <= inicio:
-        raise RedirectTo(f"/castigos?editar={punishment_id}&erro=fim-antes-do-inicio#editar")
-    _sem_sobreposicao_web(
-        db,
-        child_id,
-        inicio,
-        fim,
-        destino=f"/castigos?editar={punishment_id}&erro=sobreposicao#editar",
-        ignorando=punishment.id,
-    )
-
-    punishment.reason = reason.strip()
-    punishment.starts_at = inicio
-    punishment.ends_at = fim
-    punishment.child_id = child_id
-    punishment.trombadices = causas
-    db.commit()
-    return _redirect("/castigos")
-
-
-@router.post("/castigos/{punishment_id}/encerrar")
-def punishment_end(punishment_id: int, db: DbSession, user: AdminWeb):
-    if (punishment := db.get(Punishment, punishment_id)) is not None:
-        punishment.ended_early_at = datetime.now(UTC)
-        db.commit()
-    return _redirect("/castigos")
-
-
-@router.post("/castigos/{punishment_id}/reabrir")
-def punishment_reopen(punishment_id: int, db: DbSession, user: AdminWeb):
-    """Desfaz o Encerrar. Um toque errado marcava o castigo como "encerrado
-    antes" para sempre, e o prazo original já ficava guardado - então voltar
-    atrás é só limpar o carimbo, mesmo espírito de desmarcar tarefa e reabrir
-    assunto."""
-    if (punishment := db.get(Punishment, punishment_id)) is not None:
-        punishment.ended_early_at = None
-        db.commit()
-    return _redirect("/castigos")
-
-
-@router.post("/castigos/{punishment_id}/delete")
-def punishment_delete(punishment_id: int, db: DbSession, user: AdminWeb):
-    if (punishment := db.get(Punishment, punishment_id)) is not None:
-        db.delete(punishment)
-        db.commit()
-    return _redirect("/castigos")
-
-
-# --------------------------------------------------------------------------
-# Relatório
-# --------------------------------------------------------------------------
-
-
 @router.get("/relatorio", response_class=HTMLResponse)
 def report_page(
     request: Request,
@@ -1730,258 +1193,3 @@ def user_toggle(user_id: int, db: DbSession, user: AdminWeb):
         target.is_active = not target.is_active
         db.commit()
     return _redirect("/contas")
-
-
-@router.post("/contas/{user_id}/toggle-pedidos")
-def user_toggle_can_request(user_id: int, db: DbSession, user: AdminWeb):
-    # Rota própria, não um parâmetro genérico em cima de /toggle: os três
-    # toggles significam coisas diferentes (conta ligada, pode pedir, pode
-    # levantar assunto), e um parâmetro tipo string pra escolher qual campo
-    # mexer é o tipo de ramificação implícita que este projeto evita.
-    if (target := db.get(User, user_id)) is not None:
-        target.can_request = not target.can_request
-        db.commit()
-    return _redirect("/contas")
-
-
-@router.post("/contas/{user_id}/toggle-assuntos")
-def user_toggle_can_discuss(user_id: int, db: DbSession, user: AdminWeb):
-    if (target := db.get(User, user_id)) is not None:
-        target.can_discuss = not target.can_discuss
-        db.commit()
-    return _redirect("/contas")
-
-
-# --------------------------------------------------------------------------
-# Assuntos pra conversar
-# --------------------------------------------------------------------------
-
-
-@router.get("/assuntos", response_class=HTMLResponse)
-def assuntos_page(
-    request: Request,
-    db: DbSession,
-    user: AdminWeb,
-    child_id: int | None = None,
-    pendentes: str | None = None,
-    editar: int | None = None,
-):
-    base = select(Assunto).order_by(Assunto.created_at.desc())
-    if child_id:
-        base = base.where(Assunto.child_id == child_id)
-    if pendentes == "sim":
-        base = base.where(Assunto.talked_at.is_(None))
-    elif pendentes == "nao":
-        base = base.where(Assunto.talked_at.is_not(None))
-    assuntos = list(db.scalars(base))
-
-    # O pai abrindo a página é o "visto" dele - dos assuntos que o filho
-    # trouxe, que é o que a função sabe distinguir (ver app/visto.py).
-    marcar_assunto_visto(db, assuntos, user)
-
-    children = _children(db)
-    editando = db.get(Assunto, editar) if editar else None
-    return _render(
-        request,
-        "assuntos.html",
-        user=user,
-        assuntos=assuntos,
-        children=children,
-        children_by_id={c.id: c for c in children},
-        selected_child=child_id,
-        pendentes=pendentes,
-        # Só o próprio autor corrige, então o formulário de edição não abre pro
-        # que o filho escreveu - a mesma regra da API, não uma segunda.
-        editando=editando if editando is not None and editando.author_id == user.id else None,
-        url=_construtor_de_url(
-            "/assuntos", {"child_id": child_id, "pendentes": pendentes}
-        ),
-    )
-
-
-@router.post("/assuntos")
-def assunto_create(
-    db: DbSession,
-    user: AdminWeb,
-    title: Annotated[str, Form()],
-    child_id: Annotated[int, Form()],
-    description: Annotated[str, Form()] = "",
-):
-    if not title.strip():
-        raise RedirectTo("/assuntos")
-    db.add(
-        Assunto(
-            title=title.strip(),
-            description=description.strip(),
-            child_id=child_id,
-            author_id=user.id,
-        )
-    )
-    db.commit()
-    return _redirect("/assuntos")
-
-
-@router.post("/assuntos/{assunto_id}/editar")
-def assunto_edit(
-    assunto_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    title: Annotated[str, Form()],
-    child_id: Annotated[int, Form()],
-    description: Annotated[str, Form()] = "",
-):
-    assunto = db.get(Assunto, assunto_id)
-    # Nem o pai reescreve a pauta que o filho trouxe, e o que já foi conversado
-    # é história - as duas regras são as mesmas da API.
-    if assunto is None or assunto.author_id != user.id or assunto.talked_at is not None:
-        return _redirect("/assuntos")
-
-    if title.strip():
-        assunto.title = title.strip()
-    assunto.description = description.strip()
-    assunto.child_id = child_id
-    db.commit()
-    return _redirect("/assuntos")
-
-
-@router.post("/assuntos/{assunto_id}/conversado")
-def assunto_conversado(
-    assunto_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    note: Annotated[str, Form()] = "",
-):
-    if (assunto := db.get(Assunto, assunto_id)) is not None:
-        assunto.talked_at = datetime.now(UTC)
-        assunto.talked_by_id = user.id
-        assunto.talked_note = note.strip()
-        db.commit()
-    return _redirect("/assuntos")
-
-
-@router.post("/assuntos/{assunto_id}/reabrir")
-def assunto_reabrir(assunto_id: int, db: DbSession, user: AdminWeb):
-    """Desmarcar, pelo mesmo motivo que desmarcar tarefa existe: um clique
-    errado não pode encerrar pra sempre uma conversa que não aconteceu."""
-    if (assunto := db.get(Assunto, assunto_id)) is not None:
-        assunto.talked_at = None
-        assunto.talked_by_id = None
-        assunto.talked_note = ""
-        db.commit()
-    return _redirect("/assuntos")
-
-
-@router.post("/assuntos/{assunto_id}/delete")
-def assunto_delete(assunto_id: int, db: DbSession, user: AdminWeb):
-    if (assunto := db.get(Assunto, assunto_id)) is not None:
-        db.delete(assunto)
-        db.commit()
-    return _redirect("/assuntos")
-
-
-# --------------------------------------------------------------------------
-# Pedidos
-# --------------------------------------------------------------------------
-
-
-@router.get("/pedidos", response_class=HTMLResponse)
-def pedidos_page(
-    request: Request,
-    db: DbSession,
-    user: AdminWeb,
-    status: str | None = None,
-    child_id: int | None = None,
-    kind: str | None = None,
-):
-    filtro = RequestStatus(status) if status in {s.value for s in RequestStatus} else None
-    filtro_kind = RequestKind(kind) if kind in {k.value for k in RequestKind} else None
-
-    base = select(Pedido)
-    if filtro is not None:
-        base = base.where(Pedido.status == filtro)
-    if filtro_kind is not None:
-        base = base.where(Pedido.kind == filtro_kind)
-    if child_id:
-        base = base.where(Pedido.child_id == child_id)
-    pedidos = list(db.scalars(base.order_by(Pedido.created_at.desc())))
-
-    # O pai vendo a lista é o próprio "visto" - mesma ideia de visto.py, só
-    # que na direção contrária (ver comentário lá).
-    marcar_visto_pai(db, [p for p in pedidos if p.status is RequestStatus.PENDENTE])
-
-    children = _children(db)
-    return _render(
-        request,
-        "pedidos.html",
-        user=user,
-        pedidos=pedidos,
-        children=children,
-        children_by_id={c.id: c for c in children},
-        status_escolhido=filtro,
-        kind_escolhido=filtro_kind,
-        selected_child=child_id,
-        categorias={c.value: r for c, r in ROTULO_DA_CONQUISTA.items()},
-        url=_construtor_de_url(
-            "/pedidos",
-            {
-                "status": filtro.value if filtro else None,
-                "child_id": child_id,
-                "kind": filtro_kind.value if filtro_kind else None,
-            },
-        ),
-    )
-
-
-def _promover_se_conquista(pedido: Pedido, db: DbSession, autor_id: int) -> None:
-    """Aprovar uma proposta de conquista cria, além de decidir o pedido, a
-    Trombadice de verdade - inserção nova, não o Pedido mutado com um status
-    especial. author_id é de quem aprovou: o pai confirmando, não o filho que
-    teve a ideia, preservando a regra de que autor é sempre quem registrou."""
-    if pedido.kind is not RequestKind.CONQUISTA_PROPOSTA:
-        return
-    db.add(
-        Trombadice(
-            kind=Kind.CONQUISTA,
-            title=pedido.title,
-            description=pedido.justification,
-            conquista_category=pedido.category,
-            occurred_at=pedido.decided_at,
-            child_id=pedido.child_id,
-            author_id=autor_id,
-        )
-    )
-
-
-@router.post("/pedidos/{pedido_id}/aprovar")
-def pedido_aprovar(
-    pedido_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    decision_note: Annotated[str, Form()] = "",
-):
-    pedido = db.get(Pedido, pedido_id)
-    if pedido is not None and pedido.status is RequestStatus.PENDENTE:
-        pedido.status = RequestStatus.APROVADO
-        pedido.decision_note = decision_note.strip()
-        pedido.decided_at = datetime.now(UTC)
-        pedido.decided_by_id = user.id
-        _promover_se_conquista(pedido, db, user.id)
-        db.commit()
-    return _redirect("/pedidos")
-
-
-@router.post("/pedidos/{pedido_id}/negar")
-def pedido_negar(
-    pedido_id: int,
-    db: DbSession,
-    user: AdminWeb,
-    decision_note: Annotated[str, Form()] = "",
-):
-    pedido = db.get(Pedido, pedido_id)
-    if pedido is not None and pedido.status is RequestStatus.PENDENTE:
-        pedido.status = RequestStatus.NEGADO
-        pedido.decision_note = decision_note.strip()
-        pedido.decided_at = datetime.now(UTC)
-        pedido.decided_by_id = user.id
-        db.commit()
-    return _redirect("/pedidos")

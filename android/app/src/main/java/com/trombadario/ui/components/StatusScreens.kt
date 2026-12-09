@@ -85,14 +85,16 @@ fun MessageScreen(
 }
 
 /**
- * Barra de topo sem cor de fundo própria: a folha de caderno é desenhada uma vez
- * na raiz e precisa aparecer inteira, incluindo atrás do título.
+ * Barra de topo da cor do fundo, que só ganha tom quando a lista rola por baixo
+ * dela (`scrolledContainerColor`, do próprio Material). Título em tinta, não em
+ * vermelho: o vermelho fica pra ação e desconto.
  */
 @androidx.compose.material3.ExperimentalMaterial3Api
 @Composable
-fun transparentTopBar() = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-    titleContentColor = MaterialTheme.colorScheme.primary,
+fun appTopBarColors() = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.background,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    titleContentColor = MaterialTheme.colorScheme.onBackground,
     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-    actionIconContentColor = MaterialTheme.colorScheme.onBackground,
+    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )

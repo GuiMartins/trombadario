@@ -4,18 +4,20 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.trombadario.ui.components.LocalWindowWidthSizeClass
 import com.trombadario.ui.navigation.AppNavigation
-import com.trombadario.ui.theme.DeskBackground
-import com.trombadario.ui.theme.NotebookBackground
 import com.trombadario.ui.theme.ThemePreference
 import com.trombadario.ui.theme.TrombadarioTheme
 import kotlinx.coroutines.launch
@@ -51,15 +53,10 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalWindowWidthSizeClass provides calculateWindowSizeClass(this).widthSizeClass
                 ) {
-                    // A folha fica aqui, na raiz: desenhada uma vez, aparece
-                    // em toda tela sem cada uma ter que se lembrar dela.
-                    // Dentro do MainNavHost cada tela desenha a sua por cima
-                    // desta, para poder virar; esta é a página de baixo, a que
-                    // aparece enquanto a de cima está levantada.
-                    DeskBackground {
-                        NotebookBackground {
-                            AppNavigation(container)
-                        }
+                    // O fundo na raiz é o que aparece durante o fade entre
+                    // telas; cada Scaffold já pinta o mesmo `background`.
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        AppNavigation(container)
                     }
                 }
             }

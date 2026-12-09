@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -35,7 +35,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trombadario.AppContainer
 import com.trombadario.R
 import com.trombadario.ui.components.AdaptiveScreen
-import com.trombadario.ui.theme.MarkerRed
 import com.trombadario.ui.viewModelFactory
 
 @Composable
@@ -52,9 +51,7 @@ fun LoginScreen(container: AppContainer) {
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.displayMedium,
-                // Aqui é a assinatura da marca e é texto grande, então usa o
-                // vermelho exato do mockup.
-                color = MarkerRed,
+                color = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.height(48.dp))
 
@@ -84,9 +81,9 @@ fun LoginScreen(container: AppContainer) {
                     IconButton(onClick = viewModel::togglePasswordVisibility) {
                         Icon(
                             imageVector = if (state.passwordVisible) {
-                                Icons.Default.VisibilityOff
+                                Icons.Rounded.VisibilityOff
                             } else {
-                                Icons.Default.Visibility
+                                Icons.Rounded.Visibility
                             },
                             contentDescription = stringResource(
                                 if (state.passwordVisible) {

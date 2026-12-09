@@ -1,5 +1,6 @@
 package com.trombadario.ui.birthday
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -26,13 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trombadario.R
 import com.trombadario.ui.theme.FestaCores
-import com.trombadario.ui.theme.MarkerRed
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -166,12 +164,7 @@ fun BirthdayScreen(childName: String, age: Int?) {
             Text(
                 text = childName,
                 style = MaterialTheme.typography.displayMedium,
-                // O vermelho claro do mockup, e não a tinta funda de leitura:
-                // aqui é assinatura em letra grande, o mesmo caso do nome do
-                // app na capa (ver MarkerRed em Color.kt). Um valor só nos dois
-                // temas porque aqui ele passa nos dois - 3,3:1 no papel claro
-                // (o mínimo de texto grande é 3:1) e 4,6:1 no escuro.
-                color = MarkerRed,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
 
@@ -194,32 +187,16 @@ fun BirthdayScreen(childName: String, age: Int?) {
     }
 }
 
-/** O papelzinho de recado da identidade visual: fundo amarelo, borda tracejada. */
+/** O recado em destaque: bloco âmbar liso, a cor de "coisa especial" do tema. */
 @Composable
 private fun Recado(text: String) {
-    val fundo = MaterialTheme.colorScheme.surfaceVariant
-    val borda = MaterialTheme.colorScheme.outline
-
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
         textAlign = TextAlign.Center,
         modifier = Modifier
-            .drawBehind {
-                val raio = CornerRadius(16.dp.toPx())
-                drawRoundRect(color = fundo, cornerRadius = raio)
-                drawRoundRect(
-                    color = borda,
-                    cornerRadius = raio,
-                    style = Stroke(
-                        width = 2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(
-                            floatArrayOf(10.dp.toPx(), 7.dp.toPx())
-                        ),
-                    ),
-                )
-            }
+            .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.large)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     )
 }

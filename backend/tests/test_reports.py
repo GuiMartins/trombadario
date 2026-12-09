@@ -1,9 +1,8 @@
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from app.models import Punishment, User
+from app.models import User
 from app.periodo import inicio_do_dia
 from tests.conftest import as_admin, as_child, corpo_de_trombadice, tipo_id
 
@@ -98,22 +97,6 @@ def test_por_categoria_vem_do_mais_comum_pro_menos(
     assert dados["por_categoria"][0] == {"rotulo": "Mentira", "total": 2}
 
 
-def test_por_tarefa_so_conta_o_que_foi_atrelado(
-    client: TestClient, admin: User, child: User
-) -> None:
-    tarefa = client.post(
-        "/api/tasks",
-        headers=as_admin(client),
-        json={"name": "Arrumar a cama", "child_id": child.id, "periodicity": "daily"},
-    ).json()
-    criar(client, child.id, "2026-08-01", task_id=tarefa["id"])
-    criar(client, child.id, "2026-08-02")
-
-    dados = relatorio(client, de="2026-08-01", ate="2026-08-02")
-
-    assert dados["por_tarefa"] == [{"rotulo": "Arrumar a cama", "total": 1}]
-
-
 def test_maior_sequencia_limpa(client: TestClient, admin: User, child: User) -> None:
     criar(client, child.id, "2026-08-01")
     criar(client, child.id, "2026-08-06")
@@ -145,47 +128,6 @@ def test_periodo_vazio_nao_quebra(client: TestClient, admin: User, child: User) 
     assert dados["dia_mais_pesado"] is None
     assert dados["media_por_dia_com_registro"] == 0.0
     assert dados["maior_sequencia_limpa"] == 31
-
-
-def test_conta_so_o_castigo_que_cai_dentro_do_periodo(
-    client: TestClient, db: Session, admin: User, child: User
-) -> None:
-    # Dez dias de castigo, mas só três dentro da janela pedida.
-    db.add(
-        Punishment(
-            reason="",
-            starts_at=datetime.fromisoformat(em("2026-07-28", 0)),
-            ends_at=datetime.fromisoformat(em("2026-08-07", 0)),
-            child_id=child.id,
-            author_id=admin.id,
-        )
-    )
-    db.commit()
-
-    dados = relatorio(client, de="2026-08-01", ate="2026-08-03")
-
-    assert dados["castigos_no_periodo"] == 1
-    assert dados["dias_de_castigo"] == 3.0
-
-
-def test_castigo_perdoado_conta_so_o_que_foi_cumprido(
-    client: TestClient, db: Session, admin: User, child: User
-) -> None:
-    db.add(
-        Punishment(
-            reason="",
-            starts_at=datetime.fromisoformat(em("2026-08-01", 0)),
-            ends_at=datetime.fromisoformat(em("2026-08-08", 0)),
-            ended_early_at=datetime.fromisoformat(em("2026-08-03", 0)),
-            child_id=child.id,
-            author_id=admin.id,
-        )
-    )
-    db.commit()
-
-    dados = relatorio(client, de="2026-08-01", ate="2026-08-31")
-
-    assert dados["dias_de_castigo"] == 2.0
 
 
 def test_conta_as_nao_vistas(client: TestClient, admin: User, child: User) -> None:

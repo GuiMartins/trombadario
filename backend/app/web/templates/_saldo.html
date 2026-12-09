@@ -2,35 +2,79 @@
    pelo Hoje. `voltar` diz pra onde os botões devolvem a página. #}
 <div class="cartao">
   <p class="titulo">{{ filho.display_name }}</p>
-  {% if not saldo.configured %}
-    <p class="sub">
-      Tempo de tela ainda não preenchido. Sem ele não dá pra calcular o saldo —
-      preencha em <a href="/combinados#tela">Combinados</a>.
-    </p>
-  {% else %}
-    <p class="saldo-total">{{ saldo.total_left | minutos if saldo.total_left else 'sem tela' }}</p>
-    <p class="sub">
-      videogame {{ saldo.game_left | minutos }} de {{ saldo.game_base | minutos }} ·
-      celular {{ saldo.phone_left | minutos }} de {{ saldo.phone_base | minutos }}
-      {% if saldo.bonus %}· bônus {{ saldo.bonus_left | minutos }} de {{ saldo.bonus | minutos }}{% endif %}
-    </p>
-    {% if saldo.carried_in %}<p class="sub">Veio de ontem: −{{ saldo.carried_in | minutos }}</p>{% endif %}
-    {% if saldo.carried_out %}<p class="sub">Passa pra amanhã: −{{ saldo.carried_out | minutos }}</p>{% endif %}
-    {% if saldo.lost %}<p class="sub">Não coube e caiu (limite de dias seguidos): {{ saldo.lost | minutos }}</p>{% endif %}
-  {% endif %}
-
-  {% for d in saldo.penalties %}
-  <div class="linha desconto{% if d.forgiven_at %} perdoado{% endif %}">
-    <div class="cresce">
-      <span class="etiqueta {{ 'fim' if d.forgiven_at else 'ativo' }}">−{{ d.minutes | minutos }}</span>
-      {{ d.trombadice.display_title }} <span class="sub">({{ d.occurrence }}ª vez{% if d.forgiven_at %}, perdoado{% endif %})</span>
+  <div class="saldo-topo">
+    <div>
+    {% if not saldo.configured %}
+      <p class="sub">
+        Tempo de tela ainda não preenchido. Sem ele não dá pra calcular o saldo —
+        preencha em <a href="/combinados#tela">Combinados</a>.
+      </p>
+    {% else %}
+      {# O anel é o dia inteiro: cada arco é o que sobrou de uma fonte, o trilho é
+         o que foi descontado. A ponta redonda avança meia espessura além do arco,
+         por isso cada um desconta as duas pontas e um respiro. #}
+      {% set total = saldo.game_base + saldo.phone_base + saldo.bonus %}
+      {% set raio, esp = 42, 10 %}
+      {% set volta = 2 * 3.14159265 * raio %}
+      {% set ns = namespace(ini=0) %}
+      <div class="anel">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="trilho" cx="50" cy="50" r="{{ raio }}" fill="none" stroke-width="{{ esp }}"/>
+          <g transform="rotate(-90 50 50)">
+          {% for valor, cls in [(saldo.game_left, 'gg'), (saldo.phone_left, 'gp'), (saldo.bonus_left, 'gb')] %}
+            {% if valor > 0 and total > 0 %}
+            {% set arco = volta * valor / total %}
+            <circle class="{{ cls }}" cx="50" cy="50" r="{{ raio }}" fill="none" stroke-width="{{ esp }}" stroke-linecap="round"
+                    stroke-dasharray="{{ '%.2f' | format([arco - esp - 2, 0.1] | max) }} {{ '%.2f' | format(volta) }}"
+                    stroke-dashoffset="{{ '%.2f' | format(-(ns.ini + esp / 2)) }}"/>
+            {% set ns.ini = ns.ini + arco %}
+            {% endif %}
+          {% endfor %}
+          </g>
+        </svg>
+        <div class="meio">
+          {% if saldo.total_left %}
+          <p class="saldo-total">{{ saldo.total_left | minutos }}</p>
+          <span class="sub">de tela sobrando</span>
+          {% else %}
+          <p class="saldo-total zerado">sem tela</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="fontes">
+        <div class="fonte"><span class="ponto gg"></span><b>{{ saldo.game_left | minutos }}</b><span class="sub">de {{ saldo.game_base | minutos }} no videogame</span></div>
+        <div class="fonte"><span class="ponto gp"></span><b>{{ saldo.phone_left | minutos }}</b><span class="sub">de {{ saldo.phone_base | minutos }} no celular</span></div>
+        {% if saldo.bonus %}
+        <div class="fonte"><span class="ponto gb"></span><b>{{ saldo.bonus_left | minutos }}</b><span class="sub">de {{ saldo.bonus | minutos }} de bônus</span></div>
+        {% endif %}
+      </div>
+      {% if saldo.carried_in %}<p class="sub">Veio de ontem: −{{ saldo.carried_in | minutos }}</p>{% endif %}
+      {% if saldo.carried_out %}<p class="sub">Passa pra amanhã: −{{ saldo.carried_out | minutos }}</p>{% endif %}
+      {% if saldo.lost %}<p class="sub">Não coube e caiu (limite de dias seguidos): {{ saldo.lost | minutos }}</p>{% endif %}
+    {% endif %}
     </div>
-    <form method="post" action="/descontos/{{ d.id }}/perdoar">
-      <input type="hidden" name="voltar" value="{{ voltar }}">
-      <button class="mini secundario">{{ 'Desfazer perdão' if d.forgiven_at else 'Perdoar' }}</button>
-    </form>
+
+    <div>
+      {% set descontado = saldo.penalties | rejectattr('forgiven_at') | sum(attribute='minutes') %}
+      <div class="secao">
+        <p class="titulo pequeno">{{ 'Descontos de hoje' if saldo.penalties else 'Nenhum desconto hoje' }}</p>
+        {% if descontado %}<span class="total">−{{ descontado | minutos }}</span>{% endif %}
+      </div>
+      {% for d in saldo.penalties %}
+      <div class="linha desconto{% if d.forgiven_at %} perdoado{% endif %}">
+        <div class="cresce">
+          <b>{{ d.trombadice.display_title }}</b>
+          <span class="sub">· {{ d.occurrence }}ª vez{% if d.forgiven_at %}, perdoado{% endif %}</span>
+        </div>
+        <span class="etiqueta {{ 'fim' if d.forgiven_at else 'ativo' }}">−{{ d.minutes | minutos }}</span>
+        <form method="post" action="/descontos/{{ d.id }}/perdoar">
+          <input type="hidden" name="voltar" value="{{ voltar }}">
+          <button class="mini secundario">{{ 'Desfazer perdão' if d.forgiven_at else 'Perdoar' }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
   </div>
-  {% endfor %}
 
   {% set metas = progresso.get(filho.id, []) %}
   {% if metas %}
