@@ -104,7 +104,6 @@ import java.time.format.DateTimeFormatter
 fun HojeScreen(
     container: AppContainer,
     currentUser: UserDto,
-    onOpenOldPunishments: () -> Unit,
 ) {
     val viewModel: HojeViewModel = viewModel(
         factory = viewModelFactory { HojeViewModel(container, currentUser) }
@@ -191,13 +190,6 @@ fun HojeScreen(
                                     onToggleDelivered = { viewModel.toggleDelivered(ganho) },
                                     onToggleCanceled = { viewModel.toggleCanceled(ganho) },
                                 )
-                            }
-                        }
-                        if (currentUser.isAdmin) {
-                            item {
-                                TextButton(onClick = onOpenOldPunishments) {
-                                    Text(stringResource(R.string.hoje_castigos_antigos))
-                                }
                             }
                         }
                     }

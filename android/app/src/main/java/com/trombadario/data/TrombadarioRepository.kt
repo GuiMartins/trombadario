@@ -1,10 +1,6 @@
 package com.trombadario.data
 
 import com.trombadario.data.remote.ApiProvider
-import com.trombadario.data.remote.AssuntoConversaDto
-import com.trombadario.data.remote.AssuntoCreateDto
-import com.trombadario.data.remote.AssuntoDto
-import com.trombadario.data.remote.AssuntoUpdateDto
 import com.trombadario.data.remote.BirthdayDto
 import com.trombadario.data.remote.DatasComRegistroDto
 import com.trombadario.data.remote.ReportDto
@@ -19,30 +15,16 @@ import com.trombadario.data.remote.TrombadiceCategoryUpdateDto
 import com.trombadario.data.remote.TrombadiceCreateDto
 import com.trombadario.data.remote.TrombadiceDto
 import com.trombadario.data.remote.TrombadiceUpdateDto
-import com.trombadario.data.remote.PunishmentCreateDto
-import com.trombadario.data.remote.ProximoInicioDto
-import com.trombadario.data.remote.PedidoCreateDto
-import com.trombadario.data.remote.PedidoDecisionDto
-import com.trombadario.data.remote.PedidoDto
-import com.trombadario.data.remote.PropostaConquistaCreateDto
 import com.trombadario.data.remote.EarnedRewardDto
 import com.trombadario.data.remote.EarnedRewardUpdateDto
 import com.trombadario.data.remote.HojeDto
 import com.trombadario.data.remote.PremiosDto
-import com.trombadario.data.remote.PunishmentDto
-import com.trombadario.data.remote.PunishmentReactionDto
-import com.trombadario.data.remote.PunishmentUpdateDto
 import com.trombadario.data.remote.ScreenPenaltyDto
 import com.trombadario.data.remote.ScreenPenaltyUpdateDto
 import com.trombadario.data.remote.SplashMessageCreateDto
 import com.trombadario.data.remote.SplashMessageDto
 import com.trombadario.data.remote.SplashMessageRandomDto
 import com.trombadario.data.remote.SplashMessageUpdateDto
-import com.trombadario.data.remote.TaskCompletionCreateDto
-import com.trombadario.data.remote.TaskCompletionDto
-import com.trombadario.data.remote.TaskCreateDto
-import com.trombadario.data.remote.TaskDto
-import com.trombadario.data.remote.TaskUpdateDto
 import com.trombadario.data.remote.TokenDto
 import com.trombadario.data.remote.TrombadarioApi
 import com.trombadario.data.remote.UnseenCountsDto
@@ -154,23 +136,19 @@ class TrombadarioRepository(
 
     suspend fun listTrombadices(
         childId: Int? = null,
-        kind: String? = null,
         categoryId: Int? = null,
-        conquistaCategory: String? = null,
         de: String? = null,
         ate: String? = null,
         q: String? = null,
     ): ApiResult<List<TrombadiceDto>> =
-        call { it.listTrombadices(childId, kind, categoryId, conquistaCategory, de, ate, q) }
+        call { it.listTrombadices(childId, categoryId, de, ate, q) }
 
     suspend fun trombadiceDates(
         childId: Int? = null,
-        kind: String? = null,
         categoryId: Int? = null,
-        conquistaCategory: String? = null,
         q: String? = null,
     ): ApiResult<DatasComRegistroDto> =
-        call { it.trombadiceDates(childId, kind, categoryId, conquistaCategory, q) }
+        call { it.trombadiceDates(childId, categoryId, q) }
 
     /** Os tipos de trombadice cadastrados pelo pai. O filho recebe só os ativos:
      *  quem decide isso é o servidor, pelo papel de quem pergunta.
@@ -250,77 +228,6 @@ class TrombadarioRepository(
         call { it.updateUser(id, user) }
 
     suspend fun deleteUser(id: Int): ApiResult<Unit> = callNoContent { it.deleteUser(id) }
-
-    suspend fun listTasks(childId: Int? = null): ApiResult<List<TaskDto>> =
-        call { it.listTasks(childId) }
-
-    suspend fun createTask(task: TaskCreateDto): ApiResult<TaskDto> = call { it.createTask(task) }
-
-    suspend fun updateTask(id: Int, task: TaskUpdateDto): ApiResult<TaskDto> =
-        call { it.updateTask(id, task) }
-
-    suspend fun deleteTask(id: Int): ApiResult<Unit> = callNoContent { it.deleteTask(id) }
-
-    suspend fun listPedidos(childId: Int? = null): ApiResult<List<PedidoDto>> =
-        call { it.listPedidos(childId) }
-
-    suspend fun createPedido(pedido: PedidoCreateDto): ApiResult<PedidoDto> =
-        call { it.createPedido(pedido) }
-
-    suspend fun createPropostaConquista(proposta: PropostaConquistaCreateDto): ApiResult<PedidoDto> =
-        call { it.createPropostaConquista(proposta) }
-
-    suspend fun decidePedido(id: Int, decision: PedidoDecisionDto): ApiResult<PedidoDto> =
-        call { it.decidePedido(id, decision) }
-
-    suspend fun listAssuntos(
-        childId: Int? = null,
-        pendentes: Boolean? = null,
-    ): ApiResult<List<AssuntoDto>> = call { it.listAssuntos(childId, pendentes) }
-
-    suspend fun createAssunto(assunto: AssuntoCreateDto): ApiResult<AssuntoDto> =
-        call { it.createAssunto(assunto) }
-
-    suspend fun updateAssunto(id: Int, assunto: AssuntoUpdateDto): ApiResult<AssuntoDto> =
-        call { it.updateAssunto(id, assunto) }
-
-    suspend fun markAssuntoTalked(id: Int, conversa: AssuntoConversaDto): ApiResult<AssuntoDto> =
-        call { it.markAssuntoTalked(id, conversa) }
-
-    suspend fun deleteAssunto(id: Int): ApiResult<Unit> = callNoContent { it.deleteAssunto(id) }
-
-    suspend fun markTaskDone(
-        taskId: Int,
-        completion: TaskCompletionCreateDto,
-    ): ApiResult<TaskCompletionDto> = call { it.markTaskDone(taskId, completion) }
-
-    suspend fun undoTaskCompletion(taskId: Int, completionId: Int): ApiResult<Unit> =
-        callNoContent { it.undoTaskCompletion(taskId, completionId) }
-
-    suspend fun listPunishments(childId: Int? = null): ApiResult<List<PunishmentDto>> =
-        call { it.listPunishments(childId) }
-
-    suspend fun currentPunishments(): ApiResult<List<PunishmentDto>> =
-        call { it.currentPunishments() }
-
-    suspend fun nextPunishmentStart(childId: Int): ApiResult<ProximoInicioDto> =
-        call { it.nextPunishmentStart(childId) }
-
-    suspend fun createPunishment(punishment: PunishmentCreateDto): ApiResult<PunishmentDto> =
-        call { it.createPunishment(punishment) }
-
-    suspend fun updatePunishment(
-        id: Int,
-        punishment: PunishmentUpdateDto,
-    ): ApiResult<PunishmentDto> = call { it.updatePunishment(id, punishment) }
-
-    suspend fun deletePunishment(id: Int): ApiResult<Unit> =
-        callNoContent { it.deletePunishment(id) }
-
-    suspend fun reactToPunishment(
-        id: Int,
-        reaction: PunishmentReactionDto,
-    ): ApiResult<PunishmentDto> = call { it.reactToPunishment(id, reaction) }
 
     suspend fun listSplashMessages(): ApiResult<List<SplashMessageDto>> =
         call { it.listSplashMessages() }

@@ -37,11 +37,7 @@ interface TrombadarioApi {
     @GET("api/trombadices")
     suspend fun listTrombadices(
         @Query("child_id") childId: Int? = null,
-        @Query("kind") kind: String? = null,
-        // Dois filtros de categoria porque são duas listas: a cadastrada pelo
-        // pai (trombadice) e a fechada (conquista).
         @Query("category_id") categoryId: Int? = null,
-        @Query("conquista_category") conquistaCategory: String? = null,
         @Query("de") de: String? = null,
         @Query("ate") ate: String? = null,
         @Query("q") q: String? = null,
@@ -52,9 +48,7 @@ interface TrombadarioApi {
     @GET("api/trombadices/datas")
     suspend fun trombadiceDates(
         @Query("child_id") childId: Int? = null,
-        @Query("kind") kind: String? = null,
         @Query("category_id") categoryId: Int? = null,
-        @Query("conquista_category") conquistaCategory: String? = null,
         @Query("q") q: String? = null,
     ): Response<DatasComRegistroDto>
 
@@ -157,120 +151,12 @@ interface TrombadarioApi {
     @DELETE("api/users/{id}")
     suspend fun deleteUser(@Path("id") id: Int): Response<Unit>
 
-    @GET("api/tasks")
-    suspend fun listTasks(@Query("child_id") childId: Int? = null): Response<List<TaskDto>>
-
-    @POST("api/tasks")
-    suspend fun createTask(@Body task: TaskCreateDto): Response<TaskDto>
-
-    @PATCH("api/tasks/{id}")
-    suspend fun updateTask(@Path("id") id: Int, @Body task: TaskUpdateDto): Response<TaskDto>
-
-    @DELETE("api/tasks/{id}")
-    suspend fun deleteTask(@Path("id") id: Int): Response<Unit>
-
-    @GET("api/pedidos")
-    suspend fun listPedidos(@Query("child_id") childId: Int? = null): Response<List<PedidoDto>>
-
-    @POST("api/pedidos")
-    suspend fun createPedido(@Body pedido: PedidoCreateDto): Response<PedidoDto>
-
-    // Rota própria, não um parâmetro em cima de /api/pedidos - mesma tabela do
-    // lado do servidor, mas o corpo difere (categoria só existe aqui).
-    @POST("api/conquistas-propostas")
-    suspend fun createPropostaConquista(
-        @Body proposta: PropostaConquistaCreateDto,
-    ): Response<PedidoDto>
-
-    @PATCH("api/pedidos/{id}/decidir")
-    suspend fun decidePedido(
-        @Path("id") id: Int,
-        @Body decision: PedidoDecisionDto,
-    ): Response<PedidoDto>
-
-    @POST("api/tasks/{id}/completions")
-    suspend fun markTaskDone(
-        @Path("id") id: Int,
-        @Body completion: TaskCompletionCreateDto,
-    ): Response<TaskCompletionDto>
-
-    @DELETE("api/tasks/{id}/completions/{completionId}")
-    suspend fun undoTaskCompletion(
-        @Path("id") id: Int,
-        @Path("completionId") completionId: Int,
-    ): Response<Unit>
-
-    // Assuntos pra conversar. `CurrentUser` do lado do servidor, não
-    // admin/child: é a única parte do app em que os dois papéis escrevem a
-    // mesma coisa - o que muda é o escopo e quem encerra.
-    @GET("api/assuntos")
-    suspend fun listAssuntos(
-        @Query("child_id") childId: Int? = null,
-        @Query("pendentes") pendentes: Boolean? = null,
-    ): Response<List<AssuntoDto>>
-
-    @POST("api/assuntos")
-    suspend fun createAssunto(@Body assunto: AssuntoCreateDto): Response<AssuntoDto>
-
-    @PATCH("api/assuntos/{id}")
-    suspend fun updateAssunto(
-        @Path("id") id: Int,
-        @Body assunto: AssuntoUpdateDto,
-    ): Response<AssuntoDto>
-
-    /** Só o pai - o filho riscando da lista o assunto que o pai levantou
-     *  apagaria a pauta do outro. O servidor barra de qualquer forma. */
-    @PATCH("api/assuntos/{id}/conversado")
-    suspend fun markAssuntoTalked(
-        @Path("id") id: Int,
-        @Body conversa: AssuntoConversaDto,
-    ): Response<AssuntoDto>
-
-    @DELETE("api/assuntos/{id}")
-    suspend fun deleteAssunto(@Path("id") id: Int): Response<Unit>
-
     @GET("api/reports")
     suspend fun report(
         @Query("child_id") childId: Int? = null,
         @Query("de") de: String? = null,
         @Query("ate") ate: String? = null,
     ): Response<ReportDto>
-
-    @GET("api/punishments")
-    suspend fun listPunishments(
-        @Query("child_id") childId: Int? = null,
-    ): Response<List<PunishmentDto>>
-
-    /** What the child's punishment screen asks: am I grounded right now?
-     *  É a **única** leitura de castigo que o filho faz: histórico e fila são
-     *  do pai. */
-    @GET("api/punishments/current")
-    suspend fun currentPunishments(): Response<List<PunishmentDto>>
-
-    /** Quando um castigo aplicado agora começaria - agora mesmo, ou emendado no
-     *  fim do que este filho já está cumprindo. Só o pai pergunta. */
-    @GET("api/punishments/proximo-inicio")
-    suspend fun nextPunishmentStart(
-        @Query("child_id") childId: Int,
-    ): Response<ProximoInicioDto>
-
-    @POST("api/punishments")
-    suspend fun createPunishment(@Body punishment: PunishmentCreateDto): Response<PunishmentDto>
-
-    @PATCH("api/punishments/{id}")
-    suspend fun updatePunishment(
-        @Path("id") id: Int,
-        @Body punishment: PunishmentUpdateDto,
-    ): Response<PunishmentDto>
-
-    @DELETE("api/punishments/{id}")
-    suspend fun deletePunishment(@Path("id") id: Int): Response<Unit>
-
-    @PATCH("api/punishments/{id}/reaction")
-    suspend fun reactToPunishment(
-        @Path("id") id: Int,
-        @Body reaction: PunishmentReactionDto,
-    ): Response<PunishmentDto>
 
     @GET("api/splash-messages")
     suspend fun listSplashMessages(): Response<List<SplashMessageDto>>

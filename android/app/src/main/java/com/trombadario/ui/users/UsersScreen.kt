@@ -297,24 +297,6 @@ private fun UserEditorDialog(
                         )
                         Text(stringResource(R.string.users_form_active))
                     }
-                    if (!editor.isAdmin) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = editor.canRequest,
-                                onCheckedChange = { value -> onChange { it.copy(canRequest = value) } },
-                            )
-                            Text(stringResource(R.string.users_form_can_request))
-                        }
-                        // Desmarcar aqui some com a tela de Assuntos inteira do
-                        // app dele, não só com o botão de criar.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = editor.canDiscuss,
-                                onCheckedChange = { value -> onChange { it.copy(canDiscuss = value) } },
-                            )
-                            Text(stringResource(R.string.users_form_can_discuss))
-                        }
-                    }
                 }
 
                 // Só na conta de filho: é a única em que a data faz alguma

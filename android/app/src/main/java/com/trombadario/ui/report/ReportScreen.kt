@@ -134,39 +134,18 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                             dados.diasComRegistro.toString() to R.string.report_dias_com_registro,
                             dados.mediaPorDiaComRegistro.toString() to R.string.report_media,
                             formatMinutos(dados.minutosDescontados) to R.string.report_minutos_descontados,
+                            dados.premiosNoPeriodo.toString() to R.string.report_premios,
                             dados.naoVistas.toString() to R.string.report_nao_vistas,
-                            // Contada à parte: somar coisa boa com coisa ruim
-                            // daria um número que não responde nenhuma das duas
-                            // perguntas.
-                            dados.conquistas.toString() to R.string.report_conquistas,
                         )
                     )
 
-                    if (dados.conquistas > 0) {
-                        Secao(R.string.report_conquistas_por_tipo)
-                        Barras(
-                            // O rótulo já vem pronto do servidor nos dois
-                            // gráficos: no de trombadice ele é o nome que o pai
-                            // deu ao tipo, e não existe strings.xml que saiba o
-                            // que ele vai escrever.
-                            dados.conquistasPorCategoria
-                        )
-                    }
-
-                    if (dados.total == 0 && dados.conquistas == 0) {
+                    if (dados.total == 0) {
                         Spacer(Modifier.height(24.dp))
                         Text(
                             text = stringResource(R.string.report_vazio),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.height(48.dp))
-                        return@Column
-                    }
-
-                    // Sem nenhuma trombadice não há série nem "por tipo" que
-                    // digam alguma coisa - só conquista no período.
-                    if (dados.total == 0) {
                         Spacer(Modifier.height(48.dp))
                         return@Column
                     }
@@ -186,6 +165,9 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                     }
 
                     Secao(R.string.report_por_tipo)
+                    // O rótulo já vem pronto do servidor: é o nome que o pai deu
+                    // ao tipo, e não existe strings.xml que saiba o que ele vai
+                    // escrever.
                     Barras(dados.porCategoria)
 
                     if (dados.porFilho.size > 1) {
@@ -193,10 +175,6 @@ fun ReportScreen(container: AppContainer, currentUser: UserDto) {
                         Barras(dados.porFilho)
                     }
 
-                    if (dados.porTarefa.isNotEmpty()) {
-                        Secao(R.string.report_por_tarefa)
-                        Barras(dados.porTarefa)
-                    }
 
                     Spacer(Modifier.height(48.dp))
                 }

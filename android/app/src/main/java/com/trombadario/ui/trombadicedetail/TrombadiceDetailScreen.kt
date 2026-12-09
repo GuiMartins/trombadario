@@ -129,16 +129,6 @@ fun TrombadiceDetailScreen(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
-                    // Nome da tarefa, não o id: "não cumpriu: 7" não diz nada a
-                    // quem está lendo.
-                    state.taskName?.let { taskName ->
-                        Spacer(Modifier.height(24.dp))
-                        Text(
-                            text = stringResource(R.string.trombadice_form_broke_task, taskName),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
                 }
             }
         }

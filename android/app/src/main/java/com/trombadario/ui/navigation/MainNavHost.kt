@@ -5,15 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StickyNote2
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.StickyNote2
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -39,13 +35,9 @@ import com.trombadario.R
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.trombadicedetail.TrombadiceDetailScreen
 import com.trombadario.ui.trombadiceform.TrombadiceFormScreen
-import com.trombadario.ui.assuntos.AssuntosScreen
 import com.trombadario.ui.feed.FeedScreen
 import com.trombadario.ui.hoje.HojeScreen
-import com.trombadario.ui.pedidos.PedidosScreen
-import com.trombadario.ui.punishment.PunishmentScreen
 import com.trombadario.ui.report.ReportScreen
-import com.trombadario.ui.tasks.TasksScreen
 import com.trombadario.ui.settings.SettingsScreen
 import com.trombadario.ui.splash.SplashMessagesScreen
 import com.trombadario.ui.tipos.TiposScreen
@@ -53,11 +45,7 @@ import com.trombadario.ui.users.UsersScreen
 
 object Routes {
     const val FEED = "feed"
-    const val TASKS = "tasks"
     const val HOJE = "hoje"
-    const val PUNISHMENT = "punishment"
-    const val PEDIDOS = "pedidos"
-    const val ASSUNTOS = "assuntos"
     const val USERS = "users"
     const val SPLASH_MESSAGES = "splash_messages"
     const val TIPOS = "tipos"
@@ -83,15 +71,12 @@ private data class Tab(
 fun MainNavHost(container: AppContainer, currentUser: UserDto) {
     val navController = rememberNavController()
 
-    // Cinco abas - o teto do NavigationBar do Material3, decisão consciente do
-    // usuário (o padrão anterior era 4, com Contas dentro de Configurações).
-    // Pedidos quis ficar sempre visível em vez de escondido, mesmo sabendo que
-    // a barra fica mais apertada num celular estreito.
+    // Três abas desde que o app virou só os Combinados. Hoje vem primeiro e é
+    // onde o app abre: é a pergunta que os dois fazem todo dia ("quanto de
+    // tela sobrou?").
     val tabs = listOf(
-        Tab(Routes.FEED, Icons.Rounded.StickyNote2, Icons.Outlined.StickyNote2, R.string.nav_feed),
-        Tab(Routes.TASKS, Icons.Rounded.TaskAlt, Icons.Outlined.TaskAlt, R.string.nav_tasks),
         Tab(Routes.HOJE, Icons.Rounded.Timer, Icons.Outlined.Timer, R.string.nav_hoje),
-        Tab(Routes.PEDIDOS, Icons.Rounded.PanTool, Icons.Outlined.PanTool, R.string.nav_pedidos),
+        Tab(Routes.FEED, Icons.Rounded.StickyNote2, Icons.Outlined.StickyNote2, R.string.nav_feed),
         Tab(Routes.SETTINGS, Icons.Rounded.Settings, Icons.Outlined.Settings, R.string.nav_settings),
     )
 
@@ -121,7 +106,7 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.FEED,
+            startDestination = Routes.HOJE,
             modifier = Modifier.padding(innerPadding),
             // Transição padrão oficial do Compose - fade simples de 220ms, a
             // mesma nos quatro sentidos. A virada de página em 3D que vivia aqui
@@ -141,37 +126,8 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
                     onNewTrombadice = { navController.navigate(Routes.trombadiceForm()) },
                 )
             }
-            composable(Routes.TASKS) {
-                TasksScreen(container = container, currentUser = currentUser)
-            }
             composable(Routes.HOJE) {
-                HojeScreen(
-                    container = container,
-                    currentUser = currentUser,
-                    onOpenOldPunishments = { navController.navigate(Routes.PUNISHMENT) },
-                )
-            }
-            // Fora da nav bar desde os Combinados: nada novo vira castigo em
-            // dias, e o que já existe o pai alcança pelo Hoje.
-            composable(Routes.PUNISHMENT) {
-                PunishmentScreen(
-                    container = container,
-                    currentUser = currentUser,
-                    onBack = navController::popBackStack,
-                )
-            }
-            composable(Routes.PEDIDOS) {
-                PedidosScreen(container = container, currentUser = currentUser)
-            }
-            // Fora da nav bar: cinco abas já é o teto do NavigationBar do
-            // Material3. É a única tela de aba que os dois papéis alcançam por
-            // Configurações, e não por uma aba própria.
-            composable(Routes.ASSUNTOS) {
-                AssuntosScreen(
-                    container = container,
-                    currentUser = currentUser,
-                    onBack = navController::popBackStack,
-                )
+                HojeScreen(container = container, currentUser = currentUser)
             }
             composable(Routes.SPLASH_MESSAGES) {
                 SplashMessagesScreen(
@@ -202,7 +158,6 @@ fun MainNavHost(container: AppContainer, currentUser: UserDto) {
                     onOpenSplashMessages = { navController.navigate(Routes.SPLASH_MESSAGES) },
                     onOpenTipos = { navController.navigate(Routes.TIPOS) },
                     onOpenReport = { navController.navigate(Routes.REPORT) },
-                    onOpenAssuntos = { navController.navigate(Routes.ASSUNTOS) },
                 )
             }
             composable(Routes.REPORT) {

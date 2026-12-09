@@ -45,16 +45,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trombadario.AppContainer
 import com.trombadario.R
-import com.trombadario.data.remote.CategoriaDeConquista
 import com.trombadario.data.remote.TrombadiceCategoryDto
 import com.trombadario.data.remote.UserDto
 import com.trombadario.ui.components.formatMinutos
 import com.trombadario.ui.components.AdaptiveScreen
-import com.trombadario.data.remote.Tipo
 import com.trombadario.ui.components.AppTopBar
-import com.trombadario.ui.components.ehConquista
-import com.trombadario.ui.components.rotuloDaConquista
-import com.trombadario.ui.components.rotuloDoTipo
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.viewModelFactory
 import java.time.Instant
@@ -115,111 +110,39 @@ fun TrombadiceFormScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp),
             ) {
-                // O tipo vem antes de tudo: muda a lista de categorias e some
-                // com o campo de tarefa. Na edição não aparece - trombadice não
-                // vira conquista, e reescrever isso mudaria o significado de um
-                // registro que a criança já pode ter visto.
-                if (trombadiceId == null) {
-                    Text(
-                        text = stringResource(R.string.trombadice_form_kind_label),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Tipo.TODOS.forEach { valor ->
-                            FilterChip(
-                                selected = state.kind == valor,
-                                onClick = { viewModel.onKindChange(valor) },
-                                label = { Text(stringResource(rotuloDoTipo(valor))) },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-
-                // A tarefa responde duas das perguntas de baixo - de quem é e
-                // qual é o título - e some com elas da tela. Só para trombadice.
-                if (state.tasks.isNotEmpty() && !ehConquista(state.kind)) {
-                    Text(
-                        text = stringResource(R.string.trombadice_form_task_label),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = state.selectedTaskId == null,
-                            onClick = { viewModel.onTaskChange(null) },
-                            label = { Text(stringResource(R.string.trombadice_form_task_none)) },
-                        )
-                        // Todas as tarefas, não só as do filho escolhido:
-                        // escolher a tarefa é que escolhe o filho agora.
-                        state.tasks.forEach { task ->
-                            FilterChip(
-                                selected = state.selectedTaskId == task.id,
-                                onClick = { viewModel.onTaskChange(task.id) },
-                                label = { Text(task.name) },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-
                 // Não existe campo de título: o que aconteceu é o tipo
                 // escolhido logo abaixo, e o que quiser detalhar vai em
                 // "Detalhes". Ver Trombadice.display_title no backend.
-                if (state.selectedTaskId == null) {
-                    // Sempre visível, mesmo com um filho só (requisito 3): quem
-                    // lê a tela precisa ver de quem é sem ter que deduzir.
-                    if (state.children.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.trombadice_form_child_label),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            state.children.forEach { child ->
-                                FilterChip(
-                                    selected = state.selectedChildId == child.id,
-                                    onClick = { viewModel.onChildChange(child.id) },
-                                    label = { Text(child.displayName) },
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-
-                // Duas listas, uma por tipo de registro: a de trombadice é
-                // cadastrada pelo pai (Configurações → Tipos de trombadice), a
-                // de conquista continua fechada no código.
-                Text(
-                    text = stringResource(
-                        if (ehConquista(state.kind)) R.string.trombadice_form_conquista_label
-                        else R.string.trombadice_form_category_label
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(Modifier.height(8.dp))
-                if (ehConquista(state.kind)) {
+                //
+                // Sempre visível, mesmo com um filho só (requisito 3): quem
+                // lê a tela precisa ver de quem é sem ter que deduzir.
+                if (state.children.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.trombadice_form_child_label),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CategoriaDeConquista.TODAS.forEach { valor ->
+                        state.children.forEach { child ->
                             FilterChip(
-                                selected = state.conquistaCategory == valor,
-                                onClick = { viewModel.onConquistaCategoryChange(valor) },
-                                label = { Text(stringResource(rotuloDaConquista(valor))) },
+                                selected = state.selectedChildId == child.id,
+                                onClick = { viewModel.onChildChange(child.id) },
+                                label = { Text(child.displayName) },
                             )
                         }
                     }
-                } else if (state.tipos.isEmpty()) {
+                }
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = stringResource(R.string.trombadice_form_category_label),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Spacer(Modifier.height(8.dp))
+                if (state.tipos.isEmpty()) {
                     // Sem tipo cadastrado não dá pra registrar nada, e o pai
                     // precisa saber onde resolver isso.
                     Text(
@@ -241,7 +164,7 @@ fun TrombadiceFormScreen(
                         }
                     }
                     // Quanto a anotação vai custar, antes de salvar. O número
-                    // vem do servidor: traduzir recorrência em dias é conta de
+                    // vem do servidor: a vez da besteira é conta de
                     // data, e nenhuma é decidida pelo aparelho neste app.
                     if (state.mostraCusto) {
                         state.tipos.firstOrNull { it.id == state.categoryId }?.let { tipo ->

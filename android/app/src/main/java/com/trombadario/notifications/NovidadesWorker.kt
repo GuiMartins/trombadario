@@ -106,9 +106,10 @@ class NovidadesWorker(
     private fun criarCanal(context: Context, canal: Canal) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // A v1.1.0 criou um canal único "novidades", sem som próprio. Ele não
-        // serve mais e ficaria órfão nas configurações do sistema.
-        manager.deleteNotificationChannel(CANAL_ANTIGO)
+        // Canais que não servem mais e ficariam órfãos nas configurações do
+        // sistema: o "novidades" da v1.1.0, sem som próprio, e os das funções
+        // que saíram quando o app virou só os Combinados.
+        CANAIS_ANTIGOS.forEach(manager::deleteNotificationChannel)
 
         manager.createNotificationChannel(
             NotificationChannel(
@@ -138,56 +139,12 @@ class NovidadesWorker(
     ) {
         companion object {
             fun de(novidade: Novidade): Canal = when (novidade) {
-                Novidade.PEDIDO -> Canal(
-                    id = "pedido_v1",
-                    nome = R.string.canal_pedido,
-                    descricao = R.string.canal_pedido_descricao,
-                    som = R.raw.som_pedido,
-                    texto = R.plurals.notificacao_pedido,
-                )
-
                 Novidade.TROMBADICE -> Canal(
                     id = "trombadice_v1",
                     nome = R.string.canal_trombadice,
                     descricao = R.string.canal_trombadice_descricao,
                     som = R.raw.som_trombadice,
                     texto = R.plurals.notificacao_trombadice,
-                )
-
-                Novidade.CONQUISTA -> Canal(
-                    id = "conquista_v1",
-                    nome = R.string.canal_conquista,
-                    descricao = R.string.canal_conquista_descricao,
-                    som = R.raw.som_conquista,
-                    texto = R.plurals.notificacao_conquista,
-                )
-
-                Novidade.CASTIGO -> Canal(
-                    id = "castigo_v1",
-                    nome = R.string.canal_castigo,
-                    descricao = R.string.canal_castigo_descricao,
-                    som = R.raw.som_castigo,
-                    texto = R.plurals.notificacao_castigo,
-                )
-
-                Novidade.DECISAO -> Canal(
-                    id = "decisao_v1",
-                    nome = R.string.canal_decisao,
-                    descricao = R.string.canal_decisao_descricao,
-                    som = R.raw.som_decisao,
-                    texto = R.plurals.notificacao_decisao,
-                )
-
-                // O único canal que existe nos dois papéis - o texto serve pros
-                // dois porque o fato é o mesmo dos dois lados ("tem assunto
-                // esperando conversa"), e dizer quem trouxe exigiria buscar a
-                // lista, que é justamente o que este poller não faz.
-                Novidade.ASSUNTO -> Canal(
-                    id = "assunto_v1",
-                    nome = R.string.canal_assunto,
-                    descricao = R.string.canal_assunto_descricao,
-                    som = R.raw.som_assunto,
-                    texto = R.plurals.notificacao_assunto,
                 )
 
                 Novidade.DESCONTO -> Canal(
@@ -210,7 +167,9 @@ class NovidadesWorker(
     }
 
     private companion object {
-        const val CANAL_ANTIGO = "novidades"
+        val CANAIS_ANTIGOS = listOf(
+            "novidades", "pedido_v1", "conquista_v1", "castigo_v1", "decisao_v1", "assunto_v1",
+        )
         const val NOTIFICATION_ID_BASE = 100
     }
 }

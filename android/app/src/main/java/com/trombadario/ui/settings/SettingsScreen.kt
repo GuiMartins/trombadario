@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.InsertChart
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.People
@@ -63,7 +62,6 @@ fun SettingsScreen(
     onOpenSplashMessages: () -> Unit,
     onOpenTipos: () -> Unit,
     onOpenReport: () -> Unit,
-    onOpenAssuntos: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val theme by container.serverConfigStore.theme
@@ -95,21 +93,7 @@ fun SettingsScreen(
                     )
                 }
 
-                // A única entrada daqui que o filho também tem: assunto é a
-                // única coisa que os dois cadastram. Some quando o pai desliga
-                // o acesso - o servidor recusa de qualquer forma, isto é só
-                // não oferecer uma porta trancada.
-                if (currentUser.isAdmin || currentUser.canDiscuss) {
-                    ActionRow(
-                        icon = Icons.Rounded.Forum,
-                        label = stringResource(R.string.assuntos_title),
-                        onClick = onOpenAssuntos,
-                    )
-                }
-
                 if (currentUser.isAdmin) {
-                    // Fora da nav bar de propósito: cinco abas é o limite do
-                    // Material3 e fica apertado no celular.
                     ActionRow(
                         icon = Icons.Rounded.People,
                         label = stringResource(R.string.users_title),

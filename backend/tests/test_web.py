@@ -773,7 +773,7 @@ def test_hoje_mostra_o_saldo_e_o_desconto(
 
     pagina = client.get("/").text
 
-    assert "videogame 30min de 2h" in pagina
+    assert "<b>30min</b><span class=\"sub\">de 2h no videogame</span>" in pagina
     assert "2h30" in pagina
     assert "−1h30" in pagina
 

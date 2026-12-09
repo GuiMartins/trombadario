@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SentimentDissatisfied
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -59,13 +58,11 @@ import com.trombadario.ui.components.AppUpdateBanner
 import com.trombadario.ui.components.AppTopBar
 import com.trombadario.ui.components.FiltroBar
 import com.trombadario.ui.components.IconBadge
-import com.trombadario.ui.components.ehConquista
 import com.trombadario.ui.components.nomeDoTipo
 import com.trombadario.ui.components.LoadingScreen
 import com.trombadario.ui.components.MessageScreen
 import com.trombadario.ui.components.formatDateTime
 import com.trombadario.ui.components.parseInstant
-import com.trombadario.ui.theme.extraColors
 import com.trombadario.ui.viewModelFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,8 +90,7 @@ fun FeedScreen(
                 currentUser = currentUser,
                 actions = {
                     IconButton(onClick = { mostrarFiltros = true }) {
-                        // A bolinha substitui repetir "Conquistas · Falta de
-                        // respeito" na tela - quem quer saber o quê exatamente
+                        // A bolinha substitui repetir "Paulo · Mentir" na tela - quem quer saber o quê exatamente
                         // está filtrado abre a folha de novo.
                         BadgedBox(badge = { if (state.filtrando) Badge() }) {
                             Icon(
@@ -194,13 +190,9 @@ fun FeedScreen(
                 children = state.children,
                 selectedChildId = state.selectedChildId,
                 onSelectChild = viewModel::selectChild,
-                kind = state.kind,
-                onSelectKind = viewModel::selectKind,
                 tipos = state.tipos,
                 categoryId = state.categoryId,
                 onSelectCategoryId = viewModel::selectCategoryId,
-                conquistaCategory = state.conquistaCategory,
-                onSelectConquistaCategory = viewModel::selectConquistaCategory,
                 busca = state.busca,
                 onBuscaChange = viewModel::onBuscaChange,
                 onBuscar = viewModel::buscar,
@@ -224,8 +216,6 @@ private fun EventCard(
     mostrarVisto: Boolean,
     onClick: () -> Unit,
 ) {
-    val conquista = ehConquista(event.kind)
-    val extra = MaterialTheme.extraColors
     val scheme = MaterialTheme.colorScheme
 
     Card(
@@ -233,23 +223,12 @@ private fun EventCard(
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Cor e ícone diferentes, não só texto: numa lista misturada o pai
-            // precisa distinguir coisa boa de trombadice sem ler.
-            if (conquista) {
-                IconBadge(
-                    icon = Icons.Rounded.Star,
-                    container = extra.conquistaContainer,
-                    content = extra.onConquistaContainer,
-                    contentDescription = stringResource(R.string.tipo_conquista),
-                )
-            } else {
-                IconBadge(
-                    icon = Icons.Rounded.PriorityHigh,
-                    container = scheme.primaryContainer,
-                    content = scheme.onPrimaryContainer,
-                    contentDescription = stringResource(R.string.tipo_trombadice),
-                )
-            }
+            IconBadge(
+                icon = Icons.Rounded.PriorityHigh,
+                container = scheme.primaryContainer,
+                content = scheme.onPrimaryContainer,
+                contentDescription = stringResource(R.string.tipo_trombadice),
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = event.title,
