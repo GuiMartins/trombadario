@@ -37,9 +37,9 @@ sealed class AppUpdateState {
 
 /**
  * Self-update from the project's GitHub Releases - the app is side-loaded, there's no
- * store doing this for it. Same design as the Casshole's: once per cold start it checks
- * the latest release and, when it's newer, downloads the APK in the background; installing
- * is one tap (Feed banner or Configurações), because installing an update kills the
+ * store doing this for it. Every time the app comes to the foreground it checks the latest
+ * release and, when it's newer, downloads the APK in the background; installing is one tap
+ * (banner on Hoje and Anotações, or Configurações), because installing an update kills the
  * running app and doing that on its own would close it mid-use.
  *
  * This is the only request the app makes outside the home network, and it carries no
@@ -57,6 +57,7 @@ object AppUpdateCoordinator {
 
     private const val TAG = "AppUpdateCoordinator"
     private const val UPDATES_DIR = "updates"
+    private const val RECHECK_MS = 60 * 60 * 1000L
     const val ACTION_INSTALL_STATUS = "com.trombadario.action.UPDATE_INSTALL_STATUS"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -74,13 +75,27 @@ object AppUpdateCoordinator {
     private val _state = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
     val state: StateFlow<AppUpdateState> = _state.asStateFlow()
 
-    private var autoCheckTriggered = false
+    /** Quando a última procura terminou dizendo "está em dia". */
+    @Volatile private var lastUpToDateAt = 0L
 
     private val installedVersion: SemVer? = SemVer.parse(BuildConfig.VERSION_NAME)
 
-    fun checkOnAppStart(context: Context) {
-        if (autoCheckTriggered) return
-        autoCheckTriggered = true
+    /**
+     * Toda vez que o app vem pra frente, não só no cold start. O processo é
+     * acordado em segundo plano pelo WorkManager a cada 15 min, então "cold
+     * start" quase nunca é a pessoa abrindo o app - a procura feita ali podia
+     * ter horas, ou ter falhado sem rede e nunca mais ser refeita.
+     *
+     * Já em dia, espera [RECHECK_MS] antes de perguntar de novo: abrir o app dez
+     * vezes seguidas não precisa de dez idas ao GitHub. Falhou ou nunca procurou,
+     * procura já.
+     */
+    fun checkOnForeground(context: Context) {
+        if (_state.value is AppUpdateState.UpToDate &&
+            System.currentTimeMillis() - lastUpToDateAt < RECHECK_MS
+        ) {
+            return
+        }
         check(context.applicationContext, silent = true)
     }
 
@@ -116,6 +131,7 @@ object AppUpdateCoordinator {
             }
             if (release == null) {
                 clearDownloads(context, keep = null)
+                lastUpToDateAt = System.currentTimeMillis()
                 _state.value = AppUpdateState.UpToDate
                 return@launch
             }

@@ -601,3 +601,14 @@ def test_premio_ganho_grava_e_le_pelo_orm(banco_antigo: str) -> None:
         ganho = sessao.scalars(select(EarnedReward)).one()
         assert (ganho.text, ganho.name, ganho.reached_on) == ("", "", date(2026, 12, 9))
         assert ganho.counts and ganho.is_general
+
+
+def test_tipo_antigo_chega_sem_pausa(banco_antigo: str) -> None:
+    """Ninguém pausou nada antes desta coluna: o prêmio continua contando do
+    `since`, e a data nula volta como None pelo ORM."""
+    command.upgrade(_alembic(banco_antigo), "head")
+
+    with sessionmaker(bind=create_engine(banco_antigo))() as sessao:
+        tipos = sessao.scalars(select(TrombadiceCategory)).all()
+        assert tipos
+        assert all(t.active_since is None for t in tipos)

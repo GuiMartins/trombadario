@@ -152,7 +152,7 @@ def como_funciona(
     if regras.weekend_bonus_cap > 0:
         frases.append(
             f"O tempo ganho vale no fim de semana, até +{fmt_minutos(regras.weekend_bonus_cap)}"
-            " por dia."
+            " por dia; o que não couber fica pro fim de semana seguinte."
         )
     return frases
 

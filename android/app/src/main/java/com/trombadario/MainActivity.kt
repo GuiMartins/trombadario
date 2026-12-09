@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.trombadario.ui.components.LocalWindowWidthSizeClass
+import com.trombadario.update.AppUpdateCoordinator
 import com.trombadario.ui.navigation.AppNavigation
 import com.trombadario.ui.theme.ThemePreference
 import com.trombadario.ui.theme.TrombadarioTheme
@@ -41,6 +42,9 @@ class MainActivity : ComponentActivity() {
         // to have changed networks since the last check.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Também é a hora de procurar versão nova: é quando alguém está
+                // olhando pro app (ver AppUpdateCoordinator.checkOnForeground).
+                AppUpdateCoordinator.checkOnForeground(this@MainActivity)
                 container.homeNetworkGate.refresh()
             }
         }
