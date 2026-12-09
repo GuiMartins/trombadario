@@ -25,9 +25,12 @@ import com.trombadario.data.remote.PedidoCreateDto
 import com.trombadario.data.remote.PedidoDecisionDto
 import com.trombadario.data.remote.PedidoDto
 import com.trombadario.data.remote.PropostaConquistaCreateDto
+import com.trombadario.data.remote.HojeDto
 import com.trombadario.data.remote.PunishmentDto
 import com.trombadario.data.remote.PunishmentReactionDto
 import com.trombadario.data.remote.PunishmentUpdateDto
+import com.trombadario.data.remote.ScreenPenaltyDto
+import com.trombadario.data.remote.ScreenPenaltyUpdateDto
 import com.trombadario.data.remote.SplashMessageCreateDto
 import com.trombadario.data.remote.SplashMessageDto
 import com.trombadario.data.remote.SplashMessageRandomDto
@@ -206,6 +209,14 @@ class TrombadarioRepository(
 
     suspend fun deleteGeneralReward(id: Int): ApiResult<Unit> =
         callNoContent { it.deleteGeneralReward(id) }
+
+    suspend fun hoje(childId: Int? = null): ApiResult<HojeDto> = call { it.hoje(childId) }
+
+    suspend fun updateScreenPenalty(id: Int, update: ScreenPenaltyUpdateDto): ApiResult<ScreenPenaltyDto> =
+        call { it.updateScreenPenalty(id, update) }
+
+    suspend fun deleteScreenPenalty(id: Int): ApiResult<Unit> =
+        callNoContent { it.deleteScreenPenalty(id) }
 
     suspend fun report(
         childId: Int? = null,

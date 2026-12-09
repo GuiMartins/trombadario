@@ -1,12 +1,21 @@
 {% extends "base.html" %}
 {% set pagina = 'painel' %}
-{% block titulo %}Painel — Trombadário{% endblock %}
+{% block titulo %}Hoje — Trombadário{% endblock %}
 
 {% block conteudo %}
-<h1>Painel</h1>
+<h1>Hoje</h1>
+<p class="sub">{{ hoje | data_curta }}. O saldo é calculado das regras e dos descontos — não é o uso medido de verdade.</p>
 
-<h2>De castigo agora</h2>
+{% for filho, saldo in saldos %}
+  {% set voltar = '/' %}
+  {% include "_saldo.html" %}
+{% else %}
+  <div class="vazio">Nenhuma conta de filho ainda. Crie em <a href="/contas">Contas</a>.</div>
+{% endfor %}
+
 {% if ativos %}
+<h2>Castigo em dias ainda valendo</h2>
+<p class="sub">De antes dos Combinados. Nada novo vira castigo em dias.</p>
   {% for p in ativos %}
   <div class="cartao">
     <div class="linha">
@@ -24,8 +33,6 @@
     </div>
   </div>
   {% endfor %}
-{% else %}
-  <div class="cartao"><p class="sub">Ninguém de castigo. Dia bom.</p></div>
 {% endif %}
 
 <h2>Últimas anotações</h2>
@@ -43,11 +50,4 @@
 {% else %}
   <div class="vazio">Nada registrado ainda.</div>
 {% endif %}
-
-<h2>Resumo</h2>
-<div class="cartao">
-  <p class="sub">
-    {{ children|length }} filho(s) · {{ total_tarefas }} tarefa(s) ativa(s)
-  </p>
-</div>
 {% endblock %}

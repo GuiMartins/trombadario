@@ -122,6 +122,20 @@ interface TrombadarioApi {
     @DELETE("api/general-rewards/{id}")
     suspend fun deleteGeneralReward(@Path("id") id: Int): Response<Unit>
 
+    /** O saldo de tela do dia. O filho não manda nada (é sempre ele, sempre
+     *  hoje); o pai diz de quem. */
+    @GET("api/hoje")
+    suspend fun hoje(@Query("child_id") childId: Int? = null): Response<HojeDto>
+
+    @PATCH("api/screen-penalties/{id}")
+    suspend fun updateScreenPenalty(
+        @Path("id") id: Int,
+        @Body update: ScreenPenaltyUpdateDto,
+    ): Response<ScreenPenaltyDto>
+
+    @DELETE("api/screen-penalties/{id}")
+    suspend fun deleteScreenPenalty(@Path("id") id: Int): Response<Unit>
+
     @GET("api/users")
     suspend fun listUsers(): Response<List<UserDto>>
 

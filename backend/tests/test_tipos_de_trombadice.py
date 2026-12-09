@@ -66,9 +66,13 @@ def test_os_limites_dos_campos_sao_os_que_as_telas_repetem(
     for corpo in (
         {"name": "a" * 61},
         {"name": "Ordem alta", "position": 1000},
-        {"name": "Base alta", "punishment_days": 366},
-        {"name": "Aumento alto", "escalation_days": 366},
-        {"name": "Teto alto", "max_days": 366},
+        {"name": "Primeira alta", "first_minutes": 1441},
+        {"name": "Degrau alto", "step_minutes": 1441},
+        {"name": "Teto alto", "cap_minutes": 1441},
+        {"name": "Degraus demais", "steps": 11},
+        {"name": "Zera tarde", "reset_days": 366},
+        {"name": "Semanas demais", "reward_weeks": 53},
+        {"name": "Texto longo", "reward_text": "a" * 121},
     ):
         resposta = client.post(
             "/api/trombadice-categories", headers=as_admin(client), json=corpo
@@ -80,9 +84,13 @@ def test_os_limites_dos_campos_sao_os_que_as_telas_repetem(
         client,
         "a" * 60,
         position=999,
-        punishment_days=365,
-        escalation_days=365,
-        max_days=365,
+        first_minutes=1440,
+        step_minutes=1440,
+        cap_minutes=1440,
+        steps=10,
+        reset_days=365,
+        reward_weeks=52,
+        reward_text="a" * 120,
     )
     assert no_limite.status_code == 201, no_limite.text
 

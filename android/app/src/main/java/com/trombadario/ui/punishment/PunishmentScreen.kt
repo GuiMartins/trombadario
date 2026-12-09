@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
@@ -30,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -73,7 +75,7 @@ import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PunishmentScreen(container: AppContainer, currentUser: UserDto) {
+fun PunishmentScreen(container: AppContainer, currentUser: UserDto, onBack: (() -> Unit)? = null) {
     val viewModel: PunishmentViewModel = viewModel(
         factory = viewModelFactory { PunishmentViewModel(container, currentUser) }
     )
@@ -83,7 +85,22 @@ fun PunishmentScreen(container: AppContainer, currentUser: UserDto) {
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { AppTopBar(title = stringResource(R.string.punishment_title), currentUser = currentUser) },
+        topBar = {
+            AppTopBar(
+                title = stringResource(R.string.punishment_title),
+                currentUser = currentUser,
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             if (currentUser.isAdmin) {
                 FloatingActionButton(

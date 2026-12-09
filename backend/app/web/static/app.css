@@ -608,3 +608,14 @@ input[type="date"] {
   color: var(--ink);
   font: inherit;
 }
+
+/* Hoje: o número que importa, grande. */
+.saldo-total {
+  font-family: "Caveat Brush", cursive;
+  font-size: 2.4rem;
+  line-height: 1.1;
+  margin: 0.25rem 0;
+  color: var(--ink);
+}
+.linha.desconto { align-items: center; margin-top: 0.5rem; }
+.linha.desconto.perdoado .cresce { text-decoration: line-through; text-decoration-color: var(--ink-soft); }

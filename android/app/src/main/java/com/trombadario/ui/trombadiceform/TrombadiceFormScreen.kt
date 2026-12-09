@@ -49,6 +49,7 @@ import com.trombadario.R
 import com.trombadario.data.remote.CategoriaDeConquista
 import com.trombadario.data.remote.TrombadiceCategoryDto
 import com.trombadario.data.remote.UserDto
+import com.trombadario.ui.components.formatMinutos
 import com.trombadario.ui.components.AdaptiveScreen
 import com.trombadario.data.remote.Tipo
 import com.trombadario.ui.components.AppTopBar
@@ -363,33 +364,26 @@ fun TrombadiceFormScreen(
 }
 
 /**
- * O que a anotação vai gerar de castigo, antes de salvar.
+ * O que a anotação vai descontar de tela, antes de salvar.
  *
- * `previsaoDias` nulo é "o servidor não respondeu isso", que é diferente de
+ * `previsaoMinutos` nulo é "o servidor não respondeu isso", que é diferente de
  * zero - por isso a linha some em vez de prometer que não custa nada. E o número
- * vem de lá porque traduzir recorrência em dias é conta de data, e neste app
- * nenhuma data é decidida pelo aparelho.
+ * vem de lá porque contar a vez é conta de data, e neste app nenhuma data é
+ * decidida pelo aparelho.
  */
 @Composable
 private fun CustoDoCastigo(tipo: TrombadiceCategoryDto) {
-    val dias = tipo.previsaoDias ?: return
-    val nivel = tipo.previsaoNivel ?: 0
-    val texto = when {
-        dias <= 0 -> stringResource(R.string.trombadice_form_sem_custo)
-        nivel > 0 -> stringResource(
-            R.string.trombadice_form_custo_recorrencia,
-            pluralStringResource(R.plurals.dias, dias, dias),
-            nivel + 1,
-        )
-        else -> stringResource(
-            R.string.trombadice_form_custo_primeira,
-            pluralStringResource(R.plurals.dias, dias, dias),
-        )
+    val minutos = tipo.previsaoMinutos ?: return
+    val vez = tipo.previsaoVez ?: 1
+    val texto = if (minutos <= 0) {
+        stringResource(R.string.trombadice_form_sem_custo)
+    } else {
+        stringResource(R.string.trombadice_form_custo_minutos, formatMinutos(minutos), vez)
     }
     Text(
         text = texto,
         style = MaterialTheme.typography.bodyMedium,
-        color = if (dias > 0) {
+        color = if (minutos > 0) {
             MaterialTheme.colorScheme.error
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant

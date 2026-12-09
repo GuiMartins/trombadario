@@ -12,6 +12,8 @@ from app.models import (
     Periodicity,
     Punishment,
     Role,
+    ScreenPenalty,
+    ScreenRules,
     SplashMessage,
     Task,
     TaskCompletion,
@@ -25,7 +27,7 @@ from app.web.deps import SESSION_COOKIE
 from tests.conftest import ADMIN_PASSWORD, CHILD_PASSWORD, make_user
 
 PAGINAS_ADMIN = [
-    "/", "/trombadices", "/tarefas", "/castigos", "/assuntos", "/frases", "/contas",
+    "/", "/trombadices", "/tarefas", "/castigos", "/descontos", "/assuntos", "/frases", "/contas",
 ]
 
 
@@ -1247,29 +1249,34 @@ def test_painel_nao_cobra_visto_de_castigo_na_fila(
 # --------------------------------------------------------------------------
 
 
-def test_painel_grava_a_config_de_castigo_do_tipo(
-    client: TestClient, db: Session, admin: User
-) -> None:
-    login_web(client, "pai", ADMIN_PASSWORD)
+def _tipo_pelo_painel(client: TestClient, db: Session, **campos) -> TrombadiceCategory:
+    dados = {"name": "Xingou", "first_minutes": "60", "step_minutes": "60", **campos}
+    client.post("/tipos", data=dados, follow_redirects=False)
+    return db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
 
+
+def _anota_pelo_painel(client: TestClient, child: User, tipo: TrombadiceCategory) -> None:
     client.post(
-        "/tipos",
-        data={"name": "Xingou", "punishment_days": "2", "escalation_days": "1", "max_days": "5"},
+        "/trombadices",
+        data={
+            "child_id": child.id,
+            "occurred_at": _hora_local(timedelta(0)),
+            "category_id": tipo.id,
+        },
         follow_redirects=False,
     )
 
-    tipo = db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
-    assert (tipo.punishment_days, tipo.escalation_days, tipo.max_days) == (2, 1, 5)
 
-
-def test_painel_recusa_teto_menor_que_o_base(client: TestClient, db: Session, admin: User) -> None:
+def test_painel_recusa_teto_menor_que_a_primeira_vez(
+    client: TestClient, db: Session, admin: User
+) -> None:
     """Os dois números se contradizem, e o navegador não sabe recusar isso - quem
     recusa é o servidor, com a página explicando."""
     login_web(client, "pai", ADMIN_PASSWORD)
 
     resposta = client.post(
         "/tipos",
-        data={"name": "Xingou", "punishment_days": "5", "max_days": "2"},
+        data={"name": "Xingou", "first_minutes": "120", "cap_minutes": "60"},
         follow_redirects=False,
     )
 
@@ -1277,82 +1284,102 @@ def test_painel_recusa_teto_menor_que_o_base(client: TestClient, db: Session, ad
     assert db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou")) is None
 
 
-def test_anotar_pelo_painel_cria_o_castigo(
+def test_anotar_pelo_painel_grava_o_desconto(
     client: TestClient, db: Session, admin: User, child: User
 ) -> None:
-    """O pedido do usuário, pelo lado do navegador: o pai diz que aconteceu e o
-    castigo já está lá."""
+    """O pai diz que aconteceu e o desconto de tela já está lá - pela mesma
+    função da API. E nenhum castigo em dias nasce mais."""
     login_web(client, "pai", ADMIN_PASSWORD)
-    client.post("/tipos", data={"name": "Xingou", "punishment_days": "2"}, follow_redirects=False)
-    tipo = db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
+    tipo = _tipo_pelo_painel(client, db)
 
-    client.post(
-        "/trombadices",
-        data={
-            "child_id": child.id,
-            "occurred_at": _hora_local(timedelta(0)),
-            "category_id": tipo.id,
-        },
-        follow_redirects=False,
-    )
+    _anota_pelo_painel(client, child, tipo)
+    _anota_pelo_painel(client, child, tipo)
 
-    castigo = db.scalar(select(Punishment).where(Punishment.child_id == child.id))
-    assert castigo is not None
-    assert (castigo.ends_at - castigo.starts_at) == timedelta(days=2)
-    assert castigo.recurrence_level == 0
-    assert [t.category_id for t in castigo.trombadices] == [tipo.id]
+    descontos = db.scalars(select(ScreenPenalty).order_by(ScreenPenalty.id)).all()
+    assert [(d.minutes, d.occurrence) for d in descontos] == [(60, 1), (120, 2)]
+    assert db.scalar(select(Punishment)) is None
 
 
-def test_painel_emenda_o_castigo_automatico_na_fila(
-    client: TestClient, db: Session, admin: User, child: User
-) -> None:
-    """Duas anotações no mesmo dia não produzem dois castigos sobrepostos: o
-    segundo começa onde o primeiro acaba."""
-    login_web(client, "pai", ADMIN_PASSWORD)
-    client.post(
-        "/tipos",
-        data={"name": "Xingou", "punishment_days": "1", "escalation_days": "1"},
-        follow_redirects=False,
-    )
-    tipo = db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
-    corpo = {
-        "child_id": child.id,
-        "occurred_at": _hora_local(timedelta(0)),
-        "category_id": tipo.id,
-    }
-
-    client.post("/trombadices", data=corpo, follow_redirects=False)
-    client.post("/trombadices", data=corpo, follow_redirects=False)
-
-    castigos = db.scalars(
-        select(Punishment).where(Punishment.child_id == child.id).order_by(Punishment.starts_at)
-    ).all()
-    assert len(castigos) == 2
-    assert castigos[1].starts_at == castigos[0].ends_at
-    # O segundo custa um dia a mais: a recorrência subiu.
-    assert (castigos[1].ends_at - castigos[1].starts_at) == timedelta(days=2)
-
-
-def test_apagar_anotacao_pelo_painel_apaga_o_castigo(
+def test_apagar_anotacao_pelo_painel_apaga_o_desconto(
     client: TestClient, db: Session, admin: User, child: User
 ) -> None:
     login_web(client, "pai", ADMIN_PASSWORD)
-    client.post("/tipos", data={"name": "Xingou", "punishment_days": "1"}, follow_redirects=False)
-    tipo = db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
-    client.post(
-        "/trombadices",
-        data={
-            "child_id": child.id,
-            "occurred_at": _hora_local(timedelta(0)),
-            "category_id": tipo.id,
-        },
-        follow_redirects=False,
-    )
+    tipo = _tipo_pelo_painel(client, db)
+    _anota_pelo_painel(client, child, tipo)
     trombadice = db.scalar(select(Trombadice).where(Trombadice.category_id == tipo.id))
 
     client.post(f"/trombadices/{trombadice.id}/delete", follow_redirects=False)
 
-    assert db.scalar(select(Punishment).where(Punishment.child_id == child.id)) is None
+    assert db.scalar(select(ScreenPenalty)) is None
+
+
+def test_hoje_mostra_o_saldo_e_o_desconto(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    login_web(client, "pai", ADMIN_PASSWORD)
+    db.add(ScreenRules(child_id=child.id, game_minutes=120, phone_minutes=120))
+    db.commit()
+    _anota_pelo_painel(client, child, _tipo_pelo_painel(client, db, first_minutes="90"))
+
+    pagina = client.get("/").text
+
+    assert "videogame 30min de 2h" in pagina
+    assert "2h30" in pagina
+    assert "−1h30" in pagina
+
+
+def test_perdoar_pelo_painel_devolve_a_tela_e_desfaz(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    login_web(client, "pai", ADMIN_PASSWORD)
+    _anota_pelo_painel(client, child, _tipo_pelo_painel(client, db))
+    desconto = db.scalar(select(ScreenPenalty))
+
+    resposta = client.post(
+        f"/descontos/{desconto.id}/perdoar", data={"voltar": "/"}, follow_redirects=False
+    )
+    assert resposta.headers["location"] == "/"
+    db.refresh(desconto)
+    assert desconto.forgiven_at is not None
+
+    client.post(f"/descontos/{desconto.id}/perdoar", data={}, follow_redirects=False)
+    db.refresh(desconto)
+    assert desconto.forgiven_at is None
+
+
+def test_voltar_nao_leva_pra_fora(client: TestClient, db: Session, admin: User, child: User) -> None:
+    login_web(client, "pai", ADMIN_PASSWORD)
+    _anota_pelo_painel(client, child, _tipo_pelo_painel(client, db))
+    desconto = db.scalar(select(ScreenPenalty))
+
+    resposta = client.post(
+        f"/descontos/{desconto.id}/perdoar",
+        data={"voltar": "//exemplo.com"},
+        follow_redirects=False,
+    )
+
+    assert resposta.headers["location"] == "/descontos"
+
+
+def test_corrigir_e_excluir_desconto_pelo_painel(
+    client: TestClient, db: Session, admin: User, child: User
+) -> None:
+    login_web(client, "pai", ADMIN_PASSWORD)
+    _anota_pelo_painel(client, child, _tipo_pelo_painel(client, db))
+    desconto = db.scalar(select(ScreenPenalty))
+    ontem = hoje_local() - timedelta(days=1)
+
+    assert "Corrigir" in client.get("/descontos").text
+    client.post(
+        f"/descontos/{desconto.id}/editar",
+        data={"minutes": "45", "day": ontem.isoformat()},
+        follow_redirects=False,
+    )
+    db.refresh(desconto)
+    assert (desconto.minutes, desconto.day) == (45, ontem)
+
+    client.post(f"/descontos/{desconto.id}/delete", follow_redirects=False)
+    assert db.scalar(select(ScreenPenalty)) is None
 
 
 def test_painel_recusa_castigo_em_cima_de_outro(
@@ -1384,38 +1411,25 @@ def test_o_custo_do_tipo_aparece_no_formulario_de_anotacao(
     """O pai lê quanto vai custar **antes** de salvar, no rótulo da opção - sem
     JavaScript nenhum, correto no primeiro render."""
     login_web(client, "pai", ADMIN_PASSWORD)
-    client.post("/tipos", data={"name": "Xingou", "punishment_days": "3"}, follow_redirects=False)
+    _tipo_pelo_painel(client, db, first_minutes="90")
 
     pagina = client.get("/trombadices").text
 
-    assert "3 dias de castigo" in pagina
+    assert "perde 1h30 (1ª vez)" in pagina
 
 
 def test_trocar_de_filho_recarrega_o_custo(
     client: TestClient, db: Session, admin: User, child: User, other_child: User
 ) -> None:
-    """A recorrência é por criança, então o bloco do seletor tem rota própria pro
-    HTMX trocar só ele."""
+    """A vez é por criança, então o bloco do seletor tem rota própria pro HTMX
+    trocar só ele."""
     login_web(client, "pai", ADMIN_PASSWORD)
-    client.post(
-        "/tipos",
-        data={"name": "Xingou", "punishment_days": "1", "escalation_days": "1"},
-        follow_redirects=False,
-    )
-    tipo = db.scalar(select(TrombadiceCategory).where(TrombadiceCategory.name == "Xingou"))
-    client.post(
-        "/trombadices",
-        data={
-            "child_id": child.id,
-            "occurred_at": _hora_local(timedelta(0)),
-            "category_id": tipo.id,
-        },
-        follow_redirects=False,
-    )
+    tipo = _tipo_pelo_painel(client, db)
+    _anota_pelo_painel(client, child, tipo)
 
     dele = client.get("/trombadices/tipos-select", params={"child_id": child.id}).text
     do_irmao = client.get("/trombadices/tipos-select", params={"child_id": other_child.id}).text
 
-    # Ele já tem uma: a próxima custa dois. O irmão continua no base.
-    assert "2 dias de castigo" in dele
-    assert "1 dia de castigo" in do_irmao
+    # Ele já tem uma: a próxima custa duas horas. O irmão continua na primeira.
+    assert "perde 2h (2ª vez)" in dele
+    assert "perde 1h (1ª vez)" in do_irmao
