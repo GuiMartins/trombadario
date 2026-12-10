@@ -13,7 +13,10 @@
   <input type="text" id="display_name" name="display_name" required>
 
   <label for="password">Senha</label>
-  <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
+  <span class="campo-senha">
+    <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
+    <button type="button" class="olho" data-mostrar-senha aria-label="Mostrar senha" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-olho"/></svg></button>
+  </span>
 
   <label for="role">Tipo</label>
   <select id="role" name="role">
@@ -52,8 +55,11 @@
       </form>
 
       <form method="post" action="/contas/{{ u.id }}/senha" class="linha" style="gap:0.5rem;margin-top:0.5rem">
-        <input type="password" name="password" placeholder="Nova senha" minlength="6"
-               autocomplete="new-password" style="max-width:16rem">
+        <span class="campo-senha" style="max-width:16rem">
+          <input type="password" name="password" placeholder="Nova senha" minlength="6"
+                 autocomplete="new-password">
+          <button type="button" class="olho" data-mostrar-senha aria-label="Mostrar senha" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-olho"/></svg></button>
+        </span>
         <button class="mini secundario">Trocar senha</button>
       </form>
 
