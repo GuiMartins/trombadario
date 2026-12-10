@@ -286,6 +286,17 @@ textarea { min-height: 5rem; resize: vertical; }
    `opacity: 1` é por causa do Firefox, que ainda aplica 0.54 por cima. */
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 
+/* Olho do campo de senha (static/senha.js troca o type). Fica dentro do campo,
+   à direita, e o padding do input abre espaço pra ele não cobrir o texto. */
+.campo-senha { position: relative; display: block; width: 100%; }
+.campo-senha input { padding-right: 2.75rem; }
+.campo-senha .olho {
+  position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%);
+  display: flex; padding: 0.4rem; margin: 0;
+  background: transparent; color: var(--ink-soft);
+}
+.campo-senha .olho:hover { filter: none; color: var(--ink); }
+
 .dias { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
 .dias label { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-weight: 400; }
 
